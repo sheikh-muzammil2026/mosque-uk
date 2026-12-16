@@ -11,15 +11,32 @@ import {
     Sparkles,
     Landmark,
     ArrowRight,
+    Coins,
 } from "lucide-react";
 
 const PRESET_AMOUNTS = [10, 25, 50, 100];
 
 const DONATION_FUNDS = [
-    { id: "general", label: "General Mosque Fund (Sadaqah)" },
-    { id: "zakat", label: "Zakat Al-Mal (100% Distribution)" },
-    { id: "madrasah", label: "Madrasah & Youth Education" },
-    { id: "expansion", label: "Mosque Maintenance & Expansion" },
+    {
+        id: "general",
+        label: "General Mosque Fund",
+        sub: "Sadaqah & Daily Operations",
+    },
+    {
+        id: "zakat",
+        label: "Zakat Al-Mal",
+        sub: "100% Eligible Distribution",
+    },
+    {
+        id: "madrasah",
+        label: "Madrasah & Youth",
+        sub: "Qur'an & Islamic Education",
+    },
+    {
+        id: "expansion",
+        label: "Mosque Expansion",
+        sub: "Sadaqah Jariyah Project",
+    },
 ];
 
 export default function MosqueDonationSection({
@@ -39,7 +56,8 @@ export default function MosqueDonationSection({
     const [copiedField, setCopiedField] = useState("");
 
     const activeAmount = customAmount ? Number(customAmount) || 0 : amount;
-    const giftAidTotal = giftAid ? (activeAmount * 1.25).toFixed(2) : activeAmount.toFixed(2);
+    const giftAidBonus = giftAid ? activeAmount * 0.25 : 0;
+    const giftAidTotal = (activeAmount + giftAidBonus).toFixed(2);
 
     const handleCopy = (label, value) => {
         navigator.clipboard.writeText(value);
@@ -64,104 +82,139 @@ export default function MosqueDonationSection({
     return (
         <section
             id="donate"
-            className="relative w-full bg-[#050b09] py-14 sm:py-20 2xl:py-24 text-white border-t border-white/10"
+            className="relative w-full overflow-hidden bg-[#040908] py-16 sm:py-24 2xl:py-28 text-white border-t border-white/10"
         >
-            {/* Ambient Gold & Emerald Lighting */}
+            {/* Ambient Radial Lighting */}
             <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                    background:
-                        "radial-gradient(circle at 75% 35%, rgba(217, 167, 74, 0.12) 0%, transparent 55%), radial-gradient(circle at 20% 70%, rgba(16, 185, 129, 0.08) 0%, transparent 50%)",
-                }}
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 right-1/4 h-[520px] w-[520px] rounded-full bg-amber-400/[0.11] blur-[150px]"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 left-1/5 h-[480px] w-[480px] rounded-full bg-emerald-500/[0.09] blur-[150px]"
             />
 
             <div className="relative z-10 mx-auto w-full max-w-[94vw] 2xl:max-w-[1760px] px-4">
-                {/* Section Header */}
-                <div className="mb-10 2xl:mb-14 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+                {/* Top Editorial Header */}
+                <div className="mb-12 2xl:mb-16 flex flex-col justify-between gap-6 border-b border-white/10 pb-7 lg:flex-row lg:items-end">
                     <div className="max-w-3xl 2xl:max-w-4xl">
-                        <p className="text-xs sm:text-sm 2xl:text-base font-bold uppercase tracking-[0.22em] text-amber-400">
-                            Sadaqah Jariyah &amp; Zakat
-                        </p>
-                        <h2 className="mt-1.5 text-2xl sm:text-4xl 2xl:text-5xl font-extrabold tracking-tight text-white">
-                            Support Your Local House of Allah
+                        <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/[0.08] px-4 py-1 text-xs sm:text-sm 2xl:text-base font-bold uppercase tracking-[0.24em] text-amber-300">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            <span>Sadaqah Jariyah &amp; Zakat</span>
+                        </div>
+                        <h2 className="mt-2.5 text-3xl sm:text-5xl 2xl:text-6xl font-black tracking-tight text-white">
+                            Invest in Your{" "}
+                            <span className="bg-gradient-to-r from-amber-200 via-amber-400 to-emerald-300 bg-clip-text text-transparent">
+                                House of Allah
+                            </span>
                         </h2>
                         <p className="mt-3 text-sm sm:text-base 2xl:text-xl leading-relaxed text-slate-300">
-                            Your generosity keeps our daily prayers, children&apos;s Madrasah,
-                            food bank, and funeral services running for the community.
+                            Every contribution sustains daily congregational prayers, children&apos;s
+                            Qur&apos;an classes, and 24/7 community bereavement care.
                         </p>
                     </div>
 
-                    <div className="inline-flex items-center gap-2 self-start lg:self-auto rounded-full border border-emerald-400/30 bg-emerald-500/10 px-4 py-2 2xl:px-5 2xl:py-2.5 text-xs sm:text-sm 2xl:text-base font-semibold text-emerald-200">
+                    <div className="inline-flex items-center gap-2.5 self-start lg:self-auto rounded-full border border-emerald-400/35 bg-emerald-500/10 px-5 py-2.5 2xl:px-6 2xl:py-3 text-xs sm:text-sm 2xl:text-base font-bold text-emerald-200 backdrop-blur-md">
                         <ShieldCheck className="h-4 w-4 2xl:h-5 2xl:w-5 text-emerald-400" />
-                        <span>UK Registered Charity No. {charityNumber}</span>
+                        <span>UK Registered Charity No. #{charityNumber}</span>
                     </div>
                 </div>
 
-                {/* Main 12-Column Grid: 7 Cols Interactive Donation + 5 Cols Large-Screen QR & UK Bank */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 2xl:gap-8">
-                    {/* Left Card: Interactive GBP Donation Form (For Web & Mobile Visitors) */}
+                {/* ASYMMETRIC GEOMETRIC STAGE: Left Sweeping Leaf Donation Console (7 Cols) | Right Octagonal Shield QR & Bank (5 Cols) */}
+                <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 2xl:gap-12">
+                    {/* LEFT 7 COLS: Sweeping Asymmetric Leaf Donation Console (Non-Rectangular) */}
                     <form
                         onSubmit={handleProceed}
-                        className="lg:col-span-7 flex flex-col justify-between rounded-3xl border border-white/15 bg-gradient-to-br from-white/[0.08] to-[#081511]/95 p-6 sm:p-8 2xl:p-12 shadow-2xl backdrop-blur-xl"
+                        className="lg:col-span-7 relative flex flex-col justify-between overflow-hidden rounded-tl-[4rem] rounded-br-[4rem] rounded-tr-2xl rounded-bl-2xl border border-amber-400/30 border-l-4 border-l-amber-400 bg-gradient-to-br from-[#0c211a]/95 via-[#071410]/95 to-[#040a08]/98 p-6 sm:p-9 lg:p-10 2xl:p-14 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
                     >
-                        <div>
-                            {/* Frequency Toggle: One-Off vs Monthly */}
-                            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-black/40 p-1.5">
-                                <button
-                                    type="button"
-                                    onClick={() => setFrequency("one-off")}
-                                    className={`rounded-xl py-2.5 2xl:py-3.5 text-xs sm:text-sm 2xl:text-lg font-bold transition ${frequency === "one-off"
-                                            ? "bg-amber-400 text-slate-950 shadow-md"
-                                            : "text-slate-300 hover:text-white"
-                                        }`}
-                                >
-                                    Single Donation
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setFrequency("monthly")}
-                                    className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 2xl:py-3.5 text-xs sm:text-sm 2xl:text-lg font-bold transition ${frequency === "monthly"
-                                            ? "bg-amber-400 text-slate-950 shadow-md"
-                                            : "text-slate-300 hover:text-white"
-                                        }`}
-                                >
-                                    <Sparkles className="h-4 w-4" />
-                                    <span>Monthly Sadaqah</span>
-                                </button>
+                        {/* Subtle Inner Geometric Hairline */}
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-2.5 rounded-tl-[3.4rem] rounded-br-[3.4rem] rounded-tr-xl rounded-bl-xl border border-white/[0.06]"
+                        />
+
+                        <div className="relative z-10 space-y-6">
+                            {/* Top Row: Frequency Pill Switcher + Live Total Preview Badge */}
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div className="inline-flex rounded-full border border-white/15 bg-black/50 p-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => setFrequency("one-off")}
+                                        className={`rounded-full px-5 py-2 2xl:px-7 2xl:py-2.5 text-xs sm:text-sm 2xl:text-base font-extrabold tracking-wide transition-all ${frequency === "one-off"
+                                                ? "bg-amber-400 text-slate-950 shadow-md"
+                                                : "text-slate-300 hover:text-white"
+                                            }`}
+                                    >
+                                        Single Gift
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setFrequency("monthly")}
+                                        className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 2xl:px-7 2xl:py-2.5 text-xs sm:text-sm 2xl:text-base font-extrabold tracking-wide transition-all ${frequency === "monthly"
+                                                ? "bg-amber-400 text-slate-950 shadow-md"
+                                                : "text-slate-300 hover:text-white"
+                                            }`}
+                                    >
+                                        <Sparkles className="h-3.5 w-3.5" />
+                                        <span>Monthly</span>
+                                    </button>
+                                </div>
+
+                                {/* Live Impact Total Pill */}
+                                <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-4 py-1.5 text-xs sm:text-sm 2xl:text-base font-bold text-amber-200">
+                                    <Coins className="h-4 w-4 text-amber-400" />
+                                    <span>Mosque Receives:</span>
+                                    <span className="font-mono text-sm sm:text-base 2xl:text-xl font-black text-amber-300">
+                                        £{giftAidTotal}
+                                    </span>
+                                </div>
                             </div>
 
-                            {/* Select Fund Category */}
-                            <div className="mt-6">
-                                <label className="block text-xs sm:text-sm 2xl:text-base font-semibold uppercase tracking-wider text-slate-300">
-                                    Choose Cause / Fund
+                            {/* Fund Selector Pills (Asymmetric Leaf Chips) */}
+                            <div>
+                                <label className="block text-xs sm:text-sm 2xl:text-base font-bold uppercase tracking-wider text-slate-400">
+                                    1. Select Cause / Fund
                                 </label>
-                                <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                    {DONATION_FUNDS.map((fund) => (
-                                        <button
-                                            key={fund.id}
-                                            type="button"
-                                            onClick={() => setSelectedFund(fund.id)}
-                                            className={`flex items-center justify-between rounded-xl border px-4 py-3 2xl:px-5 2xl:py-4 text-left text-xs sm:text-sm 2xl:text-base font-semibold transition ${selectedFund === fund.id
-                                                    ? "border-amber-400/70 bg-amber-400/15 text-amber-200"
-                                                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25"
-                                                }`}
-                                        >
-                                            <span>{fund.label}</span>
-                                            {selectedFund === fund.id && (
-                                                <CheckCircle2 className="h-4 w-4 2xl:h-5 2xl:w-5 shrink-0 text-amber-400" />
-                                            )}
-                                        </button>
-                                    ))}
+                                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    {DONATION_FUNDS.map((fund) => {
+                                        const active = selectedFund === fund.id;
+                                        return (
+                                            <button
+                                                key={fund.id}
+                                                type="button"
+                                                onClick={() => setSelectedFund(fund.id)}
+                                                className={`group flex items-center justify-between rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md border px-4 py-3.5 2xl:px-5 2xl:py-4 text-left transition-all duration-300 ${active
+                                                        ? "border-amber-400 bg-gradient-to-r from-amber-400/20 to-emerald-500/10 text-white shadow-[0_0_25px_rgba(251,191,36,0.15)]"
+                                                        : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:bg-white/[0.06]"
+                                                    }`}
+                                            >
+                                                <div>
+                                                    <p
+                                                        className={`text-xs sm:text-sm 2xl:text-lg font-extrabold ${active ? "text-amber-300" : "text-white"
+                                                            }`}
+                                                    >
+                                                        {fund.label}
+                                                    </p>
+                                                    <p className="text-[11px] 2xl:text-sm text-slate-400">
+                                                        {fund.sub}
+                                                    </p>
+                                                </div>
+                                                {active && (
+                                                    <CheckCircle2 className="h-5 w-5 shrink-0 text-amber-400" />
+                                                )}
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
                             {/* Amount Selection (£ GBP) */}
-                            <div className="mt-6">
-                                <label className="block text-xs sm:text-sm 2xl:text-base font-semibold uppercase tracking-wider text-slate-300">
-                                    Select Amount (GBP £)
+                            <div>
+                                <label className="block text-xs sm:text-sm 2xl:text-base font-bold uppercase tracking-wider text-slate-400">
+                                    2. Choose Amount (GBP £)
                                 </label>
 
-                                <div className="mt-2.5 grid grid-cols-4 gap-2.5 sm:gap-3">
+                                <div className="mt-3 grid grid-cols-4 gap-3">
                                     {PRESET_AMOUNTS.map((preset) => {
                                         const isSelected = !customAmount && amount === preset;
                                         return (
@@ -172,9 +225,9 @@ export default function MosqueDonationSection({
                                                     setAmount(preset);
                                                     setCustomAmount("");
                                                 }}
-                                                className={`rounded-2xl border py-3 sm:py-3.5 2xl:py-5 font-mono text-lg sm:text-xl 2xl:text-3xl font-extrabold transition ${isSelected
-                                                        ? "border-amber-400 bg-amber-400/20 text-amber-300 shadow-[0_0_25px_rgba(251,191,36,0.18)]"
-                                                        : "border-white/12 bg-white/[0.04] text-white hover:border-white/30"
+                                                className={`rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md border py-3.5 2xl:py-5 font-mono text-lg sm:text-2xl 2xl:text-3xl font-black transition-all duration-300 ${isSelected
+                                                        ? "border-amber-400 bg-amber-400 text-slate-950 shadow-[0_0_30px_rgba(251,191,36,0.35)] -translate-y-0.5"
+                                                        : "border-white/15 bg-black/45 text-white hover:border-amber-400/50 hover:text-amber-200"
                                                     }`}
                                             >
                                                 £{preset}
@@ -183,9 +236,9 @@ export default function MosqueDonationSection({
                                     })}
                                 </div>
 
-                                {/* Custom Amount Input */}
-                                <div className="relative mt-3">
-                                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-lg 2xl:text-2xl font-bold text-amber-400">
+                                {/* Custom GBP Input */}
+                                <div className="relative mt-3.5">
+                                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-lg 2xl:text-2xl font-black text-amber-400">
                                         £
                                     </span>
                                     <input
@@ -194,14 +247,14 @@ export default function MosqueDonationSection({
                                         step="any"
                                         value={customAmount}
                                         onChange={(e) => setCustomAmount(e.target.value)}
-                                        placeholder="Enter custom amount in GBP"
-                                        className="w-full rounded-2xl border border-white/15 bg-black/40 py-3 pl-10 pr-4 2xl:py-4 2xl:pl-12 text-sm sm:text-base 2xl:text-xl font-semibold text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                                        placeholder="Or enter custom amount in GBP..."
+                                        className="w-full rounded-full border border-white/15 bg-black/50 py-3 pl-10 pr-5 2xl:py-4 2xl:pl-12 text-sm sm:text-base 2xl:text-xl font-bold text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                                     />
                                 </div>
                             </div>
 
-                            {/* UK HMRC Gift Aid Boost Box */}
-                            <label className="mt-5 flex cursor-pointer items-start gap-3.5 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4 2xl:p-5 transition hover:bg-emerald-500/15">
+                            {/* UK HMRC Gift Aid Boost Toggle */}
+                            <label className="flex cursor-pointer items-start gap-3.5 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.09] p-4 2xl:p-5 transition hover:bg-emerald-500/[0.14]">
                                 <input
                                     type="checkbox"
                                     checked={giftAid}
@@ -209,121 +262,188 @@ export default function MosqueDonationSection({
                                     className="mt-1 h-4 w-4 2xl:h-5 2xl:w-5 rounded border-emerald-400 text-emerald-500 focus:ring-emerald-400"
                                 />
                                 <div className="text-xs sm:text-sm 2xl:text-base">
-                                    <p className="font-bold text-emerald-200">
-                                        Boost your donation by 25% with UK Gift Aid (+£
-                                        {(activeAmount * 0.25).toFixed(2)})
+                                    <p className="font-extrabold text-emerald-200">
+                                        Add 25% UK Gift Aid at £0 extra cost (+£
+                                        {giftAidBonus.toFixed(2)})
                                     </p>
                                     <p className="mt-0.5 text-slate-300">
-                                        I am a UK taxpayer and would like the mosque to reclaim 25p
-                                        of tax on every £1 I donate at no extra cost to me.
+                                        I am a UK taxpayer and want the mosque to reclaim 25p of tax
+                                        on every £1 I donate.
                                     </p>
                                 </div>
                             </label>
                         </div>
 
-                        {/* Submit Button */}
+                        {/* Shimmer Pill Submit Button */}
                         <button
                             type="submit"
                             disabled={activeAmount <= 0}
-                            className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 px-6 py-4 2xl:py-5 text-base sm:text-lg 2xl:text-2xl font-extrabold text-slate-950 shadow-lg transition hover:from-amber-300 hover:to-amber-400 disabled:opacity-50"
+                            className="group relative overflow-hidden mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500 px-6 py-4 2xl:py-5 text-base sm:text-lg 2xl:text-2xl font-black text-slate-950 shadow-[0_14px_40px_rgba(251,191,36,0.3)] transition-all duration-300 hover:scale-[1.01] hover:brightness-110 disabled:opacity-50"
                         >
-                            <Heart className="h-5 w-5 2xl:h-6 2xl:w-6 fill-slate-950" />
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-white/50 to-transparent anim-donate-shimmer"
+                            />
+                            <Heart className="h-5 w-5 2xl:h-6 2xl:w-6 fill-slate-950 transition-transform group-hover:scale-110" />
                             <span>
-                                Donate £{activeAmount.toFixed(2)}{" "}
-                                {giftAid && activeAmount > 0 ? `(£${giftAidTotal} with Gift Aid)` : ""}
+                                Complete Donation • £{activeAmount.toFixed(2)}
                             </span>
-                            <ArrowRight className="h-5 w-5 2xl:h-6 2xl:w-6" />
+                            <ArrowRight className="h-5 w-5 2xl:h-6 2xl:w-6 transition-transform group-hover:translate-x-1" />
                         </button>
                     </form>
 
-                    {/* Right Card: Large-Screen Scan-to-Donate QR + UK Bank Transfer Details */}
-                    <div className="lg:col-span-5 flex flex-col justify-between gap-6">
-                        {/* Scan to Donate Card (Specially Designed for 36"+ Mosque TV Screens) */}
-                        <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6 rounded-3xl border border-amber-400/30 bg-gradient-to-b from-amber-400/[0.14] via-[#091813] to-[#060e0b] p-6 sm:p-7 2xl:p-9 shadow-2xl">
-                            <div className="shrink-0 rounded-2xl bg-white p-3.5 2xl:p-4 shadow-xl">
-                                <img
-                                    src={qrImageUrl}
-                                    alt="Scan QR Code to Donate to the Mosque"
-                                    className="h-36 w-36 sm:h-40 sm:w-40 2xl:h-48 2xl:w-48 object-contain"
-                                />
-                            </div>
-
-                            <div className="text-center sm:text-left lg:text-center xl:text-left">
-                                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/15 px-3 py-1 text-xs 2xl:text-sm font-bold uppercase tracking-wider text-amber-300">
-                                    <QrCode className="h-3.5 w-3.5 2xl:h-4 2xl:w-4" />
-                                    <span>Scan on Your Phone</span>
+                    {/* RIGHT 5 COLS: Chamfered Octagonal Shield QR & UK Bank Transfer */}
+                    <div className="lg:col-span-5 flex flex-col justify-between gap-7">
+                        {/* 1. Octagonal Shield QR Portal (Designed for 36"+ Mosque Hall TVs) */}
+                        <div className="p-[1.5px] donate-octagon-outer bg-gradient-to-br from-amber-300/70 via-amber-500/30 to-emerald-400/50 shadow-[0_25px_70px_rgba(0,0,0,0.8)]">
+                            <div className="donate-octagon-inner relative flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6 bg-gradient-to-b from-[#132c23]/95 via-[#081611]/95 to-[#040a08]/98 p-6 sm:p-8 2xl:p-10 backdrop-blur-2xl">
+                                {/* Illuminated QR Frame with Laser Scan Beam */}
+                                <div className="relative shrink-0 overflow-hidden rounded-2xl border-2 border-amber-300/60 bg-white p-3 2xl:p-4 shadow-[0_0_35px_rgba(251,191,36,0.25)]">
+                                    <div
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute inset-x-0 h-6 bg-gradient-to-b from-transparent via-amber-400/40 to-transparent anim-qr-scan"
+                                    />
+                                    <img
+                                        src={qrImageUrl}
+                                        alt="Scan QR Code to Donate to the Mosque"
+                                        className="h-36 w-36 sm:h-40 sm:w-40 2xl:h-48 2xl:w-48 object-contain"
+                                    />
                                 </div>
 
-                                <h3 className="mt-3 text-xl sm:text-2xl 2xl:text-3xl font-extrabold text-white">
-                                    Instant Tap &amp; Give
-                                </h3>
+                                <div className="text-center sm:text-left lg:text-center xl:text-left">
+                                    <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/15 px-3.5 py-1 text-xs 2xl:text-sm font-extrabold uppercase tracking-wider text-amber-300">
+                                        <QrCode className="h-3.5 w-3.5 2xl:h-4 2xl:w-4" />
+                                        <span>Instant Mobile Scan</span>
+                                    </div>
 
-                                <p className="mt-2 text-xs sm:text-sm 2xl:text-base leading-relaxed text-slate-300">
-                                    Point your smartphone camera at the QR code on the mosque
-                                    screen to donate securely via Apple Pay, Google Pay, or UK
-                                    Debit Card.
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* UK Direct Bank Transfer Details Card */}
-                        <div className="rounded-3xl border border-white/15 bg-[#081511]/90 p-6 sm:p-7 2xl:p-9 shadow-xl">
-                            <div className="flex items-center gap-2.5">
-                                <span className="flex h-10 w-10 2xl:h-12 2xl:w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
-                                    <Landmark className="h-5 w-5 2xl:h-6 2xl:w-6" />
-                                </span>
-                                <div>
-                                    <h3 className="text-base sm:text-lg 2xl:text-2xl font-extrabold text-white">
-                                        Direct UK Bank Transfer
+                                    <h3 className="mt-3 text-xl sm:text-2xl 2xl:text-3xl font-black text-white">
+                                        Tap &amp; Give in Seconds
                                     </h3>
-                                    <p className="text-xs 2xl:text-sm text-slate-400">
-                                        Zero transaction fees • Standing Order Ready
+
+                                    <p className="mt-2 text-xs sm:text-sm 2xl:text-base leading-relaxed text-slate-300">
+                                        Scan with your phone camera on the mosque screen to donate
+                                        via Apple Pay, Google Pay, or UK Debit Card.
                                     </p>
                                 </div>
                             </div>
+                        </div>
 
-                            <div className="mt-5 space-y-3 text-xs sm:text-sm 2xl:text-base">
-                                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-4 py-2.5 2xl:py-3">
-                                    <span className="text-slate-400">Account Name</span>
-                                    <span className="font-bold text-white">{accountName}</span>
+                        {/* 2. Octagonal Shield UK Direct Bank Transfer Card */}
+                        <div className="p-[1.5px] donate-octagon-outer bg-gradient-to-br from-emerald-400/50 via-white/15 to-amber-400/40 shadow-2xl">
+                            <div className="donate-octagon-inner bg-[#071410]/95 p-6 sm:p-8 2xl:p-10 backdrop-blur-2xl">
+                                <div className="flex items-center gap-3">
+                                    <span className="flex h-11 w-11 2xl:h-13 2xl:w-13 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/15 text-emerald-300">
+                                        <Landmark className="h-5 w-5 2xl:h-6 2xl:w-6" />
+                                    </span>
+                                    <div>
+                                        <h3 className="text-base sm:text-lg 2xl:text-2xl font-extrabold text-white">
+                                            UK Direct Bank Transfer
+                                        </h3>
+                                        <p className="text-xs 2xl:text-sm text-slate-400">
+                                            0% Platform Fee • Standing Order Ready
+                                        </p>
+                                    </div>
                                 </div>
 
-                                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-4 py-2.5 2xl:py-3">
-                                    <span className="text-slate-400">Sort Code</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleCopy("sort", sortCode)}
-                                        className="inline-flex items-center gap-2 font-mono text-base 2xl:text-xl font-extrabold text-amber-300 hover:text-amber-200"
-                                    >
-                                        <span>{sortCode}</span>
-                                        {copiedField === "sort" ? (
-                                            <Check className="h-4 w-4 text-emerald-400" />
-                                        ) : (
-                                            <Copy className="h-4 w-4 text-slate-400" />
-                                        )}
-                                    </button>
-                                </div>
+                                <div className="mt-5 space-y-3 text-xs sm:text-sm 2xl:text-base">
+                                    <div className="flex items-center justify-between rounded-full border border-white/10 bg-black/45 px-5 py-2.5 2xl:py-3">
+                                        <span className="text-slate-400">Account Name</span>
+                                        <span className="font-extrabold text-white text-right">
+                                            {accountName}
+                                        </span>
+                                    </div>
 
-                                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/35 px-4 py-2.5 2xl:py-3">
-                                    <span className="text-slate-400">Account Number</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleCopy("acc", accountNumber)}
-                                        className="inline-flex items-center gap-2 font-mono text-base 2xl:text-xl font-extrabold text-amber-300 hover:text-amber-200"
-                                    >
-                                        <span>{accountNumber}</span>
-                                        {copiedField === "acc" ? (
-                                            <Check className="h-4 w-4 text-emerald-400" />
-                                        ) : (
-                                            <Copy className="h-4 w-4 text-slate-400" />
-                                        )}
-                                    </button>
+                                    <div className="flex items-center justify-between rounded-full border border-white/10 bg-black/45 px-5 py-2.5 2xl:py-3">
+                                        <span className="text-slate-400">Sort Code</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCopy("sort", sortCode)}
+                                            className="inline-flex items-center gap-2 font-mono text-base 2xl:text-xl font-black text-amber-300 hover:text-amber-200 transition"
+                                        >
+                                            <span>{sortCode}</span>
+                                            {copiedField === "sort" ? (
+                                                <Check className="h-4 w-4 text-emerald-400" />
+                                            ) : (
+                                                <Copy className="h-4 w-4 text-slate-400" />
+                                            )}
+                                        </button>
+                                    </div>
+
+                                    <div className="flex items-center justify-between rounded-full border border-white/10 bg-black/45 px-5 py-2.5 2xl:py-3">
+                                        <span className="text-slate-400">Account Number</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCopy("acc", accountNumber)}
+                                            className="inline-flex items-center gap-2 font-mono text-base 2xl:text-xl font-black text-amber-300 hover:text-amber-200 transition"
+                                        >
+                                            <span>{accountNumber}</span>
+                                            {copiedField === "acc" ? (
+                                                <Check className="h-4 w-4 text-emerald-400" />
+                                            ) : (
+                                                <Copy className="h-4 w-4 text-slate-400" />
+                                            )}
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            {/* Custom Octagon Clip-Path & Shimmer/Scan Keyframes */}
+            <style jsx>{`
+        .donate-octagon-outer {
+          clip-path: polygon(
+            22px 0%,
+            calc(100% - 22px) 0%,
+            100% 22px,
+            100% calc(100% - 22px),
+            calc(100% - 22px) 100%,
+            22px 100%,
+            0% calc(100% - 22px),
+            0% 22px
+          );
+        }
+        .donate-octagon-inner {
+          clip-path: polygon(
+            21px 0%,
+            calc(100% - 21px) 0%,
+            100% 21px,
+            100% calc(100% - 21px),
+            calc(100% - 21px) 100%,
+            21px 100%,
+            0% calc(100% - 21px),
+            0% 21px
+          );
+        }
+        @keyframes donateShimmer {
+          0% {
+            transform: translateX(-150%) skewX(-20deg);
+          }
+          55%,
+          100% {
+            transform: translateX(320%) skewX(-20deg);
+          }
+        }
+        @keyframes qrScan {
+          0% {
+            top: -10%;
+          }
+          50% {
+            top: 95%;
+          }
+          100% {
+            top: -10%;
+          }
+        }
+        .anim-donate-shimmer {
+          animation: donateShimmer 3.5s ease-in-out infinite;
+        }
+        .anim-qr-scan {
+          animation: qrScan 3.2s ease-in-out infinite;
+        }
+      `}</style>
         </section>
     );
 }
