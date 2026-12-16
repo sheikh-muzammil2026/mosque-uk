@@ -1,6 +1,8 @@
 import MosqueDonationSection from "@/components/Donaction";
+import MosqueFaqAndVisitorSection from "@/components/FAQ";
 import MosqueLocationAndFooter from "@/components/Footer";
 import MosqueHeroSection from "@/components/Hero";
+import MosqueImamsAndGovernance from "@/components/Imam&gorvorn";
 import MosqueNoticeAndHadithSection from "@/components/MosqueNoticeAndHadithSection";
 import MosqueServicesSection from "@/components/MosqueServicesSection";
 import { siteConfig, DEFAULT_DISPLAY_CONFIG } from "@/config/siteConfig";
@@ -25,6 +27,10 @@ export default function HomePage() {
       {/* 3. UK Mosque Services, Madrasah & Janazah Care */}
       <MosqueServicesSection emergencyPhone={siteConfig.phone} />
 
+
+      <MosqueImamsAndGovernance />
+      <MosqueFaqAndVisitorSection />
+
       {/* 4. GBP Donation, UK Gift Aid & Large-Screen QR Code */}
       <MosqueDonationSection
         charityNumber={siteConfig.charityNumber}
@@ -34,7 +40,6 @@ export default function HomePage() {
         donationUrl={siteConfig.donationUrl}
         qrImageUrl={siteConfig.qrImageUrl}
       />
-
       {/* 5. UK Postcode, Parking Etiquette, Map & Footer */}
       <MosqueLocationAndFooter
         mosqueName={siteConfig.mosqueName}

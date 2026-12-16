@@ -7,7 +7,6 @@ import {
     Calendar,
     Pause,
     Play,
-    ArrowUpRight,
     Clock,
     Users,
     ShieldCheck,
@@ -43,6 +42,15 @@ const DEFAULT_ANNOUNCEMENTS = [
             "Help maintain the serenity of the House of Allah and the concentration of fellow worshippers during congregational prayers.",
         meta: "Mosque Management Committee",
     },
+    {
+        id: 4,
+        category: "Community Welfare",
+        accent: "amber",
+        title: "Weekly Food Bank & Senior Citizens Tea Morning",
+        description:
+            "Join us every Wednesday morning in the community hall for warm refreshments, friendly company, and local support services.",
+        meta: "Wednesdays • 10:30 AM – 12:30 PM",
+    },
 ];
 
 const DAILY_HADITH = {
@@ -55,35 +63,37 @@ const DAILY_HADITH = {
 
 const ACCENT_THEMES = {
     amber: {
-        pill: "border-amber-400/40 bg-amber-400/15 text-amber-300",
+        pill: "border-amber-400/45 bg-amber-400/15 text-amber-300",
         line: "from-amber-300 via-amber-400 to-amber-500",
-        dot: "bg-amber-400 shadow-[0_0_16px_#fbbf24]",
-        activeRow:
-            "border-l-amber-400 bg-gradient-to-r from-amber-400/[0.12] via-white/[0.03] to-transparent",
-        textAccent: "text-amber-300",
+        frame: "from-amber-300/75 via-amber-500/35 to-emerald-400/45",
+        dot: "bg-amber-400",
     },
     emerald: {
-        pill: "border-emerald-400/40 bg-emerald-400/15 text-emerald-300",
+        pill: "border-emerald-400/45 bg-emerald-400/15 text-emerald-300",
         line: "from-emerald-300 via-emerald-400 to-teal-500",
-        dot: "bg-emerald-400 shadow-[0_0_16px_#34d399]",
-        activeRow:
-            "border-l-emerald-400 bg-gradient-to-r from-emerald-400/[0.12] via-white/[0.03] to-transparent",
-        textAccent: "text-emerald-300",
+        frame: "from-emerald-300/75 via-teal-500/35 to-amber-400/45",
+        dot: "bg-emerald-400",
     },
     rose: {
-        pill: "border-rose-400/40 bg-rose-400/15 text-rose-300",
+        pill: "border-rose-400/45 bg-rose-400/15 text-rose-300",
         line: "from-rose-300 via-rose-400 to-pink-500",
-        dot: "bg-rose-400 shadow-[0_0_16px_#fb7185]",
-        activeRow:
-            "border-l-rose-400 bg-gradient-to-r from-rose-400/[0.12] via-white/[0.03] to-transparent",
-        textAccent: "text-rose-300",
+        frame: "from-rose-400/75 via-pink-500/35 to-amber-400/45",
+        dot: "bg-rose-400",
     },
 };
+
+// 4-Directional Sequence: 0 = From Top, 1 = From Right, 2 = From Left, 3 = From Bottom
+const DIRECTION_CLASSES = [
+    "notice-enter-top",
+    "notice-enter-right",
+    "notice-enter-left",
+    "notice-enter-bottom",
+];
 
 export default function MosqueNoticeAndHadithSection({
     announcements = DEFAULT_ANNOUNCEMENTS,
     hadith = DAILY_HADITH,
-    autoSlideSeconds = 8,
+    autoSlideSeconds = 9,
     jumuahTime = "01:15 PM",
     charityNumber = "1184920",
 }) {
@@ -102,6 +112,8 @@ export default function MosqueNoticeAndHadithSection({
 
     const current = announcements[activeIndex] || announcements[0];
     const theme = ACCENT_THEMES[current.accent] || ACCENT_THEMES.amber;
+    const directionClass =
+        DIRECTION_CLASSES[activeIndex % DIRECTION_CLASSES.length];
 
     return (
         <section
@@ -153,94 +165,89 @@ export default function MosqueNoticeAndHadithSection({
                     </button>
                 </div>
 
-                {/* MODERN FRAMELESS SPLIT LAYOUT: Left Interactive Notice Stream (7 Cols) | Right Illuminated Hadith Sanctuary (5 Cols) */}
-                <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 2xl:gap-16">
-                    {/* LEFT 7 COLS: Interactive Vertical Light-Rail Notice Stream (No heavy boxy card) */}
-                    <div className="lg:col-span-7 space-y-2">
-                        {announcements.map((item, idx) => {
-                            const isActive = idx === activeIndex;
-                            const itemTheme = ACCENT_THEMES[item.accent] || ACCENT_THEMES.amber;
-
-                            return (
-                                <div
-                                    key={item.id}
-                                    onClick={() => setActiveIndex(idx)}
-                                    className={`group relative cursor-pointer border-l-[3px] pl-6 sm:pl-8 py-5 sm:py-6 2xl:py-8 pr-4 transition-all duration-500 ${isActive
-                                            ? itemTheme.activeRow
-                                            : "border-l-white/15 hover:border-l-white/40 hover:bg-white/[0.02]"
-                                        }`}
-                                >
-                                    {/* Glowing Node Dot on the Vertical Rail */}
-                                    <span
-                                        className={`absolute -left-[7px] top-7 sm:top-8 h-3 w-3 rounded-full transition-all duration-300 ${isActive
-                                                ? `${itemTheme.dot} scale-125`
-                                                : "bg-slate-700 group-hover:bg-slate-400"
-                                            }`}
+                {/* MAIN SPLIT LAYOUT: Left 4-Directional Slow Animated Notice Stage (7 Cols) | Right Hadith Sanctuary (5 Cols) */}
+                <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 2xl:gap-16">
+                    {/* LEFT 7 COLS: Slow 4-Directional Kinetic Card Stage */}
+                    <div className="lg:col-span-7 relative flex flex-col items-center justify-center min-h-[380px] sm:min-h-[430px] 2xl:min-h-[500px] overflow-hidden py-4 px-2">
+                        <div
+                            key={`${current.id}-${activeIndex}`}
+                            onMouseEnter={() => setIsPaused(true)}
+                            onMouseLeave={() => setIsPaused(false)}
+                            style={{
+                                animationDuration: isPaused ? "1.1s" : `${autoSlideSeconds}s`,
+                                animationFillMode: "forwards",
+                            }}
+                            className={`w-full max-w-3xl p-[1.5px] octagon-notice-outer bg-gradient-to-br ${theme.frame
+                                } shadow-[0_25px_75px_rgba(0,0,0,0.85)] ${isPaused ? "notice-paused-static" : directionClass
+                                }`}
+                        >
+                            <div className="relative h-full w-full octagon-notice-inner overflow-hidden bg-gradient-to-br from-[#0c211a]/95 via-[#071410]/95 to-[#040a08]/98 p-7 sm:p-10 2xl:p-12 backdrop-blur-2xl">
+                                {/* Top Auto-Cycle Progress Line */}
+                                <div className="absolute inset-x-0 top-0 h-1 bg-white/10">
+                                    <div
+                                        key={`bar-${activeIndex}-${isPaused}`}
+                                        className={`h-full bg-gradient-to-r ${theme.line}`}
+                                        style={{
+                                            width: isPaused ? "100%" : "0%",
+                                            animation: isPaused
+                                                ? "none"
+                                                : `noticeProgress ${autoSlideSeconds}s linear forwards`,
+                                        }}
                                     />
-
-                                    {/* Top Row: Number + Category Pill + Date */}
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <div className="flex items-center gap-3">
-                                            <span className="font-mono text-xs sm:text-sm 2xl:text-base font-black text-slate-500">
-                                                0{idx + 1}
-                                            </span>
-                                            <span
-                                                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-0.5 text-[11px] sm:text-xs 2xl:text-sm font-extrabold uppercase tracking-wider ${isActive
-                                                        ? itemTheme.pill
-                                                        : "border-white/10 bg-white/[0.03] text-slate-400"
-                                                    }`}
-                                            >
-                                                <Bell className="h-3 w-3" />
-                                                {item.category}
-                                            </span>
-                                        </div>
-
-                                        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm 2xl:text-base font-medium text-slate-400">
-                                            <Calendar className="h-3.5 w-3.5 text-amber-400/80" />
-                                            {item.meta}
-                                        </span>
-                                    </div>
-
-                                    {/* Headline */}
-                                    <h3
-                                        className={`mt-3 text-xl sm:text-2xl lg:text-3xl 2xl:text-4xl font-extrabold tracking-tight transition-colors duration-300 ${isActive
-                                                ? "text-white"
-                                                : "text-slate-300 group-hover:text-white"
-                                            }`}
-                                    >
-                                        {item.title}
-                                    </h3>
-
-                                    {/* Expandable Description & Live Progress Bar for Active Notice */}
-                                    {isActive && (
-                                        <div className="animate-fadeReveal mt-3.5 space-y-4">
-                                            <p className="text-sm sm:text-base lg:text-lg 2xl:text-2xl leading-relaxed text-slate-300 max-w-3xl">
-                                                {item.description}
-                                            </p>
-
-                                            {/* Sleek Slim Progress Line */}
-                                            <div className="h-[2px] w-full max-w-md overflow-hidden rounded-full bg-white/10">
-                                                <div
-                                                    key={`${activeIndex}-${isPaused}`}
-                                                    className={`h-full bg-gradient-to-r ${itemTheme.line}`}
-                                                    style={{
-                                                        width: isPaused ? "100%" : "0%",
-                                                        animation: isPaused
-                                                            ? "none"
-                                                            : `noticeBeam ${autoSlideSeconds}s linear forwards`,
-                                                    }}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
                                 </div>
-                            );
-                        })}
+
+                                {/* Top Badge + Counter */}
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <span
+                                        className={`inline-flex items-center gap-2 rounded-full border px-4 py-1 text-xs sm:text-sm 2xl:text-base font-extrabold uppercase tracking-wider ${theme.pill}`}
+                                    >
+                                        <Bell className="h-3.5 w-3.5 animate-pulse" />
+                                        {current.category}
+                                    </span>
+
+                                    <span className="font-mono text-xs sm:text-sm 2xl:text-base font-bold text-slate-400">
+                                        0{activeIndex + 1} / 0{announcements.length}
+                                    </span>
+                                </div>
+
+                                {/* Notice Headline */}
+                                <h3 className="mt-5 text-2xl sm:text-3xl lg:text-4xl 2xl:text-5xl font-black leading-tight tracking-tight text-white">
+                                    {current.title}
+                                </h3>
+
+                                {/* Notice Description */}
+                                <p className="mt-4 text-sm sm:text-base lg:text-lg 2xl:text-2xl leading-relaxed text-slate-200">
+                                    {current.description}
+                                </p>
+
+                                {/* Bottom Meta + Manual Dot Selector */}
+                                <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-4">
+                                    <span className="inline-flex items-center gap-2 text-xs sm:text-sm 2xl:text-base font-semibold text-amber-300">
+                                        <Calendar className="h-4 w-4 text-amber-400" />
+                                        {current.meta}
+                                    </span>
+
+                                    <div className="flex items-center gap-2">
+                                        {announcements.map((item, idx) => (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                onClick={() => setActiveIndex(idx)}
+                                                aria-label={`Show notice ${idx + 1}`}
+                                                className={`h-2 rounded-full transition-all duration-300 ${idx === activeIndex
+                                                        ? `w-8 ${theme.dot}`
+                                                        : "w-2 bg-white/25 hover:bg-white/50"
+                                                    }`}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    {/* RIGHT 5 COLS: Frameless Floating Hadith Sanctuary with Corner Brackets (Matches Hero Style) */}
+                    {/* RIGHT 5 COLS: Frameless Floating Hadith Sanctuary with Corner Brackets */}
                     <div className="lg:col-span-5 relative py-6 px-4 sm:px-8 2xl:px-10">
-                        {/* Minimalist Golden Corner Brackets (Not a boxy card, not an arch) */}
                         <span
                             aria-hidden="true"
                             className="pointer-events-none absolute top-0 left-0 h-10 w-10 border-t-2 border-l-2 border-amber-400/60"
@@ -258,7 +265,6 @@ export default function MosqueNoticeAndHadithSection({
                             className="pointer-events-none absolute bottom-0 right-0 h-10 w-10 border-b-2 border-r-2 border-emerald-400/60"
                         />
 
-                        {/* Top Label */}
                         <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-2 text-xs sm:text-sm 2xl:text-base font-extrabold uppercase tracking-[0.22em] text-amber-300">
                                 <BookOpen className="h-4 w-4 text-amber-400" />
@@ -267,7 +273,6 @@ export default function MosqueNoticeAndHadithSection({
                             <Sparkles className="h-4 w-4 text-amber-400/70" />
                         </div>
 
-                        {/* Luminous Arabic Calligraphy */}
                         <p
                             dir="rtl"
                             lang="ar"
@@ -276,10 +281,8 @@ export default function MosqueNoticeAndHadithSection({
                             {hadith.arabic}
                         </p>
 
-                        {/* Horizon Divider */}
                         <div className="my-6 h-[1px] w-full bg-gradient-to-r from-amber-400/50 via-emerald-400/30 to-transparent" />
 
-                        {/* Clean English Translation */}
                         <blockquote className="text-lg sm:text-xl 2xl:text-3xl font-medium leading-relaxed text-slate-100">
                             &ldquo;{hadith.english}&rdquo;
                         </blockquote>
@@ -288,7 +291,6 @@ export default function MosqueNoticeAndHadithSection({
                             — {hadith.reference}
                         </p>
 
-                        {/* Minimalist Key Mosque Facts Row */}
                         <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
                             <div>
                                 <div className="flex items-center gap-1.5 text-[10px] 2xl:text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -324,8 +326,33 @@ export default function MosqueNoticeAndHadithSection({
                 </div>
             </div>
 
+            {/* Slow & Smooth 4-Directional Glide -> Hold -> Fade Out Keyframes */}
             <style jsx>{`
-        @keyframes noticeBeam {
+        .octagon-notice-outer {
+          clip-path: polygon(
+            20px 0%,
+            calc(100% - 20px) 0%,
+            100% 20px,
+            100% calc(100% - 20px),
+            calc(100% - 20px) 100%,
+            20px 100%,
+            0% calc(100% - 20px),
+            0% 20px
+          );
+        }
+        .octagon-notice-inner {
+          clip-path: polygon(
+            19px 0%,
+            calc(100% - 19px) 0%,
+            100% 19px,
+            100% calc(100% - 19px),
+            calc(100% - 19px) 100%,
+            19px 100%,
+            0% calc(100% - 19px),
+            0% 19px
+          );
+        }
+        @keyframes noticeProgress {
           from {
             width: 0%;
           }
@@ -333,18 +360,107 @@ export default function MosqueNoticeAndHadithSection({
             width: 100%;
           }
         }
-        @keyframes fadeReveal {
+        @keyframes enterFromTopAndVanish {
           0% {
             opacity: 0;
-            transform: translateY(8px);
+            transform: translateY(-90px) scale(0.96);
+          }
+          26% {
+            opacity: 1;
+            transform: translateY(0px) scale(1);
+          }
+          78% {
+            opacity: 1;
+            transform: translateY(0px) scale(1);
           }
           100% {
-            opacity: 1;
-            transform: translateY(0);
+            opacity: 0;
+            transform: scale(0.95);
           }
         }
-        .animate-fadeReveal {
-          animation: fadeReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        @keyframes enterFromRightAndVanish {
+          0% {
+            opacity: 0;
+            transform: translateX(105px) scale(0.96);
+          }
+          26% {
+            opacity: 1;
+            transform: translateX(0px) scale(1);
+          }
+          78% {
+            opacity: 1;
+            transform: translateX(0px) scale(1);
+          }
+          100% {
+            opacity: 0;
+            transform: scale(0.95);
+          }
+        }
+        @keyframes enterFromLeftAndVanish {
+          0% {
+            opacity: 0;
+            transform: translateX(-105px) scale(0.96);
+          }
+          26% {
+            opacity: 1;
+            transform: translateX(0px) scale(1);
+          }
+          78% {
+            opacity: 1;
+            transform: translateX(0px) scale(1);
+          }
+          100% {
+            opacity: 0;
+            transform: scale(0.95);
+          }
+        }
+        @keyframes enterFromBottomAndVanish {
+          0% {
+            opacity: 0;
+            transform: translateY(90px) scale(0.96);
+          }
+          26% {
+            opacity: 1;
+            transform: translateY(0px) scale(1);
+          }
+          78% {
+            opacity: 1;
+            transform: translateY(0px) scale(1);
+          }
+          100% {
+            opacity: 0;
+            transform: scale(0.95);
+          }
+        }
+        @keyframes pausedFade {
+          from {
+            opacity: 0;
+            transform: scale(0.97);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+        .notice-enter-top {
+          animation-name: enterFromTopAndVanish;
+          animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .notice-enter-right {
+          animation-name: enterFromRightAndVanish;
+          animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .notice-enter-left {
+          animation-name: enterFromLeftAndVanish;
+          animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .notice-enter-bottom {
+          animation-name: enterFromBottomAndVanish;
+          animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .notice-paused-static {
+          animation-name: pausedFade;
+          animation-timing-function: ease-out;
         }
       `}</style>
         </section>
