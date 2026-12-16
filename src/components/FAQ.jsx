@@ -12,6 +12,8 @@ import {
     BookOpen,
     ShieldCheck,
 } from "lucide-react";
+import useSectionInView from "@/hooks/useSectionInView";
+import { resolveIcon } from "@/lib/iconMap";
 
 const DEFAULT_FAQS = [
     {
@@ -78,10 +80,19 @@ const VISITOR_STEPS = [
 
 export default function MosqueFaqAndVisitorSection({
     faqs = DEFAULT_FAQS,
+    visitorSteps = VISITOR_STEPS,
     officePhone = "020 7946 0821",
     visitBookingHref = "#visit-us",
 }) {
-    const [openId, setOpenId] = useState(faqs[0]?.id || "faq-1");
+    const activeFaqs =
+        Array.isArray(faqs) && faqs.length > 0 ? faqs : DEFAULT_FAQS;
+    const activeVisitorSteps =
+        Array.isArray(visitorSteps) && visitorSteps.length > 0
+            ? visitorSteps
+            : VISITOR_STEPS;
+
+    const { ref: sectionRef, isInView } = useSectionInView();
+    const [openId, setOpenId] = useState(activeFaqs[0]?.id || "faq-1");
 
     const toggleFaq = (id) => {
         setOpenId((prev) => (prev === id ? "" : id));
@@ -89,17 +100,18 @@ export default function MosqueFaqAndVisitorSection({
 
     return (
         <section
+            ref={sectionRef}
             id="faqs"
-            className="relative w-full overflow-hidden bg-[#040908] py-16 sm:py-24 2xl:py-28 text-white border-t border-white/10"
+            className={`relative w-full overflow-hidden bg-[#040908] py-16 sm:py-24 2xl:py-28 text-white border-t border-white/10${!isInView ? " section-paused" : ""}`}
         >
             {/* Ambient Radial Lighting */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/4 right-1/5 h-[480px] w-[480px] rounded-full bg-amber-400/[0.09] blur-[150px]"
+                className="pointer-events-none absolute top-1/4 right-1/5 h-[480px] w-[480px] rounded-full bg-amber-400/[0.09] blur-[75px] md:blur-[140px]"
             />
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-1/4 left-1/5 h-[480px] w-[480px] rounded-full bg-emerald-500/[0.08] blur-[150px]"
+                className="pointer-events-none absolute bottom-1/4 left-1/5 h-[480px] w-[480px] rounded-full bg-emerald-500/[0.08] blur-[75px] md:blur-[140px]"
             />
 
             <div className="relative z-10 mx-auto w-full max-w-[94vw] 2xl:max-w-[1760px] px-4">
@@ -135,7 +147,7 @@ export default function MosqueFaqAndVisitorSection({
                 <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 2xl:gap-12">
                     {/* LEFT 5 COLS: First-Time Visitor Etiquette Card (Octagonal Shield) */}
                     <div className="lg:col-span-5 p-[1.5px] faq-octagon-outer bg-gradient-to-br from-amber-300/70 via-amber-500/30 to-emerald-400/55 shadow-[0_25px_75px_rgba(0,0,0,0.85)]">
-                        <div className="relative faq-octagon-inner bg-gradient-to-b from-[#102820]/95 via-[#071510]/95 to-[#040a08]/98 p-7 sm:p-9 2xl:p-11 backdrop-blur-2xl">
+                        <div className="relative faq-octagon-inner bg-gradient-to-b from-[#102820]/95 via-[#071510]/95 to-[#040a08]/98 p-7 sm:p-9 2xl:p-11 backdrop-blur-md md:backdrop-blur-2xl">
                             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-1 text-xs 2xl:text-sm font-extrabold uppercase tracking-wider text-emerald-300">
                                 <ShieldCheck className="h-4 w-4" />
                                 <span>New Visitor Etiquette</span>
@@ -153,11 +165,14 @@ export default function MosqueFaqAndVisitorSection({
 
                             {/* 3 Etiquette Steps */}
                             <div className="mt-6 space-y-3.5">
-                                {VISITOR_STEPS.map((step, idx) => {
-                                    const IconComp = step.icon;
+                                {activeVisitorSteps.map((step, idx) => {
+                                    const IconComp = resolveIcon(
+                                        step.icon || step.iconKey,
+                                        BookOpen
+                                    );
                                     return (
                                         <div
-                                            key={idx}
+                                            key={step.id || idx}
                                             className="flex items-start gap-3.5 rounded-2xl border border-white/10 bg-black/45 p-4 2xl:p-5"
                                         >
                                             <span className="flex h-10 w-10 2xl:h-12 2xl:w-12 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-400/15 text-amber-300">
@@ -189,13 +204,13 @@ export default function MosqueFaqAndVisitorSection({
 
                     {/* RIGHT 7 COLS: Interactive Accordion FAQs (Asymmetric Leaf Items) */}
                     <div className="lg:col-span-7 space-y-3.5 2xl:space-y-4">
-                        {faqs.map((item, idx) => {
+                        {activeFaqs.map((item, idx) => {
                             const isOpen = openId === item.id;
 
                             return (
                                 <div
                                     key={item.id}
-                                    className={`overflow-hidden rounded-tl-[2.25rem] rounded-br-[2.25rem] rounded-tr-xl rounded-bl-xl border transition-all duration-300 backdrop-blur-xl ${isOpen
+                                    className={`overflow-hidden rounded-tl-[2.25rem] rounded-br-[2.25rem] rounded-tr-xl rounded-bl-xl border transition-all duration-300 backdrop-blur-md md:backdrop-blur-xl ${isOpen
                                             ? "border-amber-400/60 border-l-4 border-l-amber-400 bg-gradient-to-br from-[#0e241d]/95 via-[#071410]/95 to-[#040a08]/98 shadow-[0_18px_50px_rgba(0,0,0,0.75)]"
                                             : "border-white/12 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.05]"
                                         }`}

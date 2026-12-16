@@ -1,11 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Compass,
   Tv,
+  BellRing,
+  Layers,
+  Users,
+  Heart,
+  HelpCircle,
+  MapPin,
   Globe,
   LogOut,
   ShieldCheck,
@@ -22,11 +28,85 @@ import { siteConfig } from "@/config/siteConfig";
 
 const NAV_ITEMS = [
   {
-    href: "/dashboard/tv-control",
+    tab: "salah-tv",
+    href: "/dashboard/tv-control?tab=salah-tv",
     label: "Salah & TV Control",
     icon: Tv,
   },
+  {
+    tab: "identity",
+    href: "/dashboard/tv-control?tab=identity",
+    label: "Identity & Hero",
+    icon: Compass,
+  },
+  {
+    tab: "notices",
+    href: "/dashboard/tv-control?tab=notices",
+    label: "Notices & Hadith",
+    icon: BellRing,
+  },
+  {
+    tab: "services",
+    href: "/dashboard/tv-control?tab=services",
+    label: "Mosque Services",
+    icon: Layers,
+  },
+  {
+    tab: "leadership",
+    href: "/dashboard/tv-control?tab=leadership",
+    label: "Imams & Trustees",
+    icon: Users,
+  },
+  {
+    tab: "donation",
+    href: "/dashboard/tv-control?tab=donation",
+    label: "Donations & Gift Aid",
+    icon: Heart,
+  },
+  {
+    tab: "faq",
+    href: "/dashboard/tv-control?tab=faq",
+    label: "FAQs & Visitor Guide",
+    icon: HelpCircle,
+  },
+  {
+    tab: "location-footer",
+    href: "/dashboard/tv-control?tab=location-footer",
+    label: "Location & Footer",
+    icon: MapPin,
+  },
 ];
+
+function SidebarNavLinks({ onSelect }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentTab = searchParams.get("tab") || "salah-tv";
+
+  return (
+    <div className="space-y-1">
+      {NAV_ITEMS.map((item) => {
+        const Icon = item.icon;
+        const active =
+          pathname === "/dashboard/tv-control" && currentTab === item.tab;
+        return (
+          <Link
+            key={item.tab}
+            href={item.href}
+            onClick={onSelect}
+            className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition ${
+              active
+                ? "border border-amber-400/40 bg-amber-400/15 text-amber-300"
+                : "text-slate-300 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
 
 function AdminSignInView({ onSuccess }) {
   const [email, setEmail] = useState("");
@@ -87,7 +167,8 @@ function AdminSignInView({ onSuccess }) {
 
         <p className="mt-4 text-sm text-slate-300">
           Sign in with your Better Auth Admin or Super Admin account to manage
-          daily Salah times, announcements, and 36&quot;+ hall TV screens.
+          all mosque website sections, Salah times, and 36&quot;+ hall TV
+          screens.
         </p>
 
         {errorMsg && (
@@ -166,7 +247,6 @@ function AdminSignInView({ onSuccess }) {
 }
 
 export default function DashboardShell({ children }) {
-  const pathname = usePathname();
   const { data: session, isPending, refetch } = authClient.useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -212,7 +292,7 @@ export default function DashboardShell({ children }) {
             You are signed in as{" "}
             <strong className="text-amber-300">{session.user.email}</strong>{" "}
             (role: <code className="text-rose-300">{session.user.role || "user"}</code>),
-            which does not have permission to manage Mosque TV displays.
+            which does not have permission to manage the Mosque CMS.
           </p>
           <div className="mt-6 flex items-center justify-center gap-3">
             <button
@@ -237,7 +317,7 @@ export default function DashboardShell({ children }) {
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between">
+    <div className="flex h-full flex-col justify-between overflow-y-auto">
       <div>
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-400/15 text-amber-300">
@@ -248,31 +328,24 @@ export default function DashboardShell({ children }) {
               {siteConfig.shortName}
             </p>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90">
-              Admin Dashboard
+              Mosque CMS Portal
             </p>
           </div>
         </div>
 
         <nav className="space-y-1.5 p-4">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition ${
-                  active
-                    ? "border border-amber-400/40 bg-amber-400/15 text-amber-300"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+          <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+            Content Sections
+          </p>
+          <Suspense
+            fallback={
+              <div className="space-y-1.5 px-2 py-1 text-xs text-slate-400">
+                Loading sections...
+              </div>
+            }
+          >
+            <SidebarNavLinks onSelect={() => setMobileMenuOpen(false)} />
+          </Suspense>
 
           <div className="my-4 border-t border-white/10 pt-4 space-y-1.5">
             <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">
@@ -346,7 +419,7 @@ export default function DashboardShell({ children }) {
           <div className="flex items-center gap-2.5">
             <Compass className="h-5 w-5 text-amber-400" />
             <span className="text-sm font-extrabold text-white">
-              {siteConfig.shortName} Admin
+              {siteConfig.shortName} CMS
             </span>
           </div>
           <button
@@ -355,7 +428,11 @@ export default function DashboardShell({ children }) {
             className="rounded-lg border border-white/15 p-2 text-slate-200"
             aria-label="Toggle dashboard navigation"
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileMenuOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
           </button>
         </div>
 

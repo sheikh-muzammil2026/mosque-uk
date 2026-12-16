@@ -12,6 +12,8 @@ import {
     ArrowUpRight,
     PhoneCall,
 } from "lucide-react";
+import useSectionInView from "@/hooks/useSectionInView";
+import { DynamicIcon } from "@/lib/iconMap";
 
 const DEFAULT_SERVICES = [
     {
@@ -93,36 +95,51 @@ export default function MosqueServicesSection({
     emergencyPhone = "020 7946 0821",
     autoSlideSeconds = 5,
 }) {
+    const { ref: sectionRef, isInView } = useSectionInView();
     const [activeIndex, setActiveIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [rotation, setRotation] = useState(0);
 
-    // 1. Continuous Smooth Solar Orbit Rotation
+    const visibleServices = (() => {
+        const list = Array.isArray(services) ? services : DEFAULT_SERVICES;
+        const activeOnly = list.filter((s) => s && s.active !== false);
+        return activeOnly.length > 0 ? activeOnly : DEFAULT_SERVICES;
+    })();
+
+    // 1. Continuous Smooth Solar Orbit Rotation (auto-pauses off-screen & under reduced-motion)
     useEffect(() => {
+        if (!isInView) return;
+        const prefersReducedMotion =
+            typeof window !== "undefined" &&
+            window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (prefersReducedMotion) return;
+
         const interval = setInterval(() => {
             setRotation((prev) => (prev + 0.45) % 360);
         }, 45);
         return () => clearInterval(interval);
-    }, []);
+    }, [isInView]);
 
     // 2. Auto-Slide Each Service One by One into the Right Details Card
     useEffect(() => {
-        if (isPaused || services.length <= 1) return;
+        if (isPaused || !isInView || visibleServices.length <= 1) return;
 
         const slideTimer = setInterval(() => {
-            setActiveIndex((prev) => (prev + 1) % services.length);
+            setActiveIndex((prev) => (prev + 1) % visibleServices.length);
         }, autoSlideSeconds * 1000);
 
         return () => clearInterval(slideTimer);
-    }, [isPaused, services.length, autoSlideSeconds]);
+    }, [isPaused, isInView, visibleServices.length, autoSlideSeconds]);
 
-    const selectedService = services[activeIndex] || services[0];
-    const ActiveIcon = selectedService.icon;
+    const safeIndex = activeIndex % visibleServices.length;
+    const selectedService = visibleServices[safeIndex] || visibleServices[0];
 
     return (
         <section
+            ref={sectionRef}
             id="services"
-            className="relative w-full overflow-hidden bg-[#040a08] py-16 sm:py-24 2xl:py-28 text-white border-t border-white/10"
+            className={`relative w-full overflow-hidden bg-[#040a08] py-16 sm:py-24 2xl:py-28 text-white border-t border-white/10${!isInView ? " section-paused" : ""}`}
         >
             {/* Subtle Ambient Glow */}
             <div
@@ -171,7 +188,7 @@ export default function MosqueServicesSection({
                 </div>
 
                 {/* SOLAR SYSTEM + LEAF DETAILS CARD STAGE (Cleanly separated with justify-between, NO overlap) */}
-                <div className="py-14 sm:py-20 px-6 sm:px-10 lg:px-14 2xl:px-20 rounded-3xl bg-[#07130f]/55 border border-white/10 backdrop-blur-xl flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-12 2xl:gap-16 min-h-[580px] 2xl:min-h-[720px] relative overflow-hidden">
+                <div className="py-14 sm:py-20 px-6 sm:px-10 lg:px-14 2xl:px-20 rounded-3xl bg-[#07130f]/55 border border-white/10 backdrop-blur-md md:backdrop-blur-xl flex flex-col lg:flex-row items-center justify-between gap-10 lg:gap-12 2xl:gap-16 min-h-[580px] 2xl:min-h-[720px] relative overflow-hidden">
                     {/* LEFT SIDE: SOLAR SYSTEM ORBIT STAGE (Large Center Circle + Concentric Planet/Satellite Rings) */}
                     <div className="relative w-[380px] h-[380px] sm:w-[490px] sm:h-[490px] 2xl:w-[620px] 2xl:h-[620px] flex items-center justify-center shrink-0">
                         {/* Outer Ring 3 (Outer Satellite Orbit) */}
@@ -184,7 +201,7 @@ export default function MosqueServicesSection({
                         <div className="pointer-events-none absolute w-[195px] h-[195px] sm:w-[250px] sm:h-[250px] 2xl:w-[320px] 2xl:h-[320px] rounded-full border border-amber-300/30" />
 
                         {/* LARGE CENTER SUN CIRCLE ("Services" — Sized for 36"+ Mosque TV Screens) */}
-                        <div className="relative z-20 rounded-full bg-gradient-to-b from-amber-400/25 via-[#0d261e]/95 to-[#050d0a]/95 border-2 border-amber-400/60 text-amber-200 shadow-[0_0_60px_rgba(251,191,36,0.32)] flex flex-col items-center justify-center w-36 h-36 sm:w-44 sm:h-44 2xl:w-56 2xl:h-56 text-center backdrop-blur-2xl">
+                        <div className="relative z-20 rounded-full bg-gradient-to-b from-amber-400/25 via-[#0d261e]/95 to-[#050d0a]/95 border-2 border-amber-400/60 text-amber-200 shadow-[0_0_60px_rgba(251,191,36,0.32)] flex flex-col items-center justify-center w-36 h-36 sm:w-44 sm:h-44 2xl:w-56 2xl:h-56 text-center backdrop-blur-md md:backdrop-blur-2xl">
                             <span className="text-[10px] sm:text-xs 2xl:text-sm font-bold uppercase tracking-[0.25em] text-amber-300/90 mb-1">
                                 Mosque
                             </span>
@@ -192,21 +209,20 @@ export default function MosqueServicesSection({
                                 Services
                             </span>
                             <span className="mt-1.5 font-mono text-[11px] 2xl:text-sm font-bold text-emerald-300">
-                                0{activeIndex + 1} / 0{services.length}
+                                {String(safeIndex + 1).padStart(2, "0")} / {String(visibleServices.length).padStart(2, "0")}
                             </span>
                         </div>
 
                         {/* ORBITING SERVICE PLANETS & SATELLITES (Smooth Circular Orbit) */}
-                        {services.map((service, index) => {
+                        {visibleServices.map((service, index) => {
                             const angle =
-                                ((index / services.length) * 360 + rotation * 0.8) *
+                                ((index / visibleServices.length) * 360 + rotation * 0.8) *
                                 (Math.PI / 180);
 
                             const radius = index % 2 === 0 ? 158 : 215;
                             const x = Math.cos(angle) * radius;
                             const y = Math.sin(angle) * radius;
-                            const IconComp = service.icon;
-                            const isSelected = activeIndex === index;
+                            const isSelected = safeIndex === index;
 
                             return (
                                 <button
@@ -218,16 +234,21 @@ export default function MosqueServicesSection({
                                     }}
                                     onMouseLeave={() => setIsPaused(false)}
                                     onClick={() => setActiveIndex(index)}
-                                    style={{ transform: `translate(${x}px, ${y}px)` }}
+                                    style={{
+                                        transform: `translate(${x}px, ${y}px)`,
+                                        willChange: isInView ? "transform" : "auto",
+                                    }}
                                     className="group absolute z-30 cursor-pointer flex flex-col items-center gap-1.5 focus:outline-none"
                                 >
                                     <div
-                                        className={`p-3.5 sm:p-4 2xl:p-5 rounded-full border backdrop-blur-xl flex items-center justify-center transition-all duration-300 ${isSelected
+                                        className={`p-3.5 sm:p-4 2xl:p-5 rounded-full border backdrop-blur-md md:backdrop-blur-xl flex items-center justify-center transition-all duration-300 ${isSelected
                                                 ? "bg-amber-400 text-slate-950 border-white scale-125 shadow-[0_0_30px_rgba(251,191,36,0.7)]"
                                                 : "bg-[#06110e]/95 border-white/25 group-hover:scale-110 group-hover:border-amber-400 group-hover:shadow-md group-hover:shadow-amber-400/30"
                                             }`}
                                     >
-                                        <IconComp
+                                        <DynamicIcon
+                                            icon={service.icon}
+                                            iconKey={service.iconKey}
                                             size={22}
                                             className={
                                                 isSelected ? "text-slate-950" : "text-amber-300"
@@ -251,15 +272,16 @@ export default function MosqueServicesSection({
                     <div
                         onMouseEnter={() => setIsPaused(true)}
                         onMouseLeave={() => setIsPaused(false)}
-                        className="relative z-20 w-full max-w-xl 2xl:max-w-2xl overflow-hidden rounded-tl-[4.5rem] rounded-br-[4.5rem] rounded-tr-2xl rounded-bl-2xl bg-gradient-to-br from-[#0b1f18]/95 via-[#071410]/95 to-[#040b08]/95 border border-amber-400/35 border-l-4 border-l-amber-400 p-7 sm:p-9 2xl:p-12 shadow-2xl backdrop-blur-xl"
+                        className="relative z-20 w-full max-w-xl 2xl:max-w-2xl overflow-hidden rounded-tl-[4.5rem] rounded-br-[4.5rem] rounded-tr-2xl rounded-bl-2xl bg-gradient-to-br from-[#0b1f18]/95 via-[#071410]/95 to-[#040b08]/95 border border-amber-400/35 border-l-4 border-l-amber-400 p-7 sm:p-9 2xl:p-12 shadow-2xl backdrop-blur-md md:backdrop-blur-xl"
                     >
                         {/* Top Auto-Slide Progress Bar */}
                         <div className="absolute inset-x-0 top-0 h-1 bg-white/10">
                             <div
-                                key={`${activeIndex}-${isPaused}`}
-                                className="h-full bg-gradient-to-r from-amber-300 via-amber-400 to-emerald-400"
+                                key={`${safeIndex}-${isPaused}`}
+                                className="h-full w-full origin-left bg-gradient-to-r from-amber-300 via-amber-400 to-emerald-400"
                                 style={{
-                                    width: isPaused ? "100%" : "0%",
+                                    transform: isPaused ? "scaleX(1)" : "scaleX(0)",
+                                    willChange: "transform",
                                     animation: isPaused
                                         ? "none"
                                         : `serviceSlideTimer ${autoSlideSeconds}s linear forwards`,
@@ -276,7 +298,11 @@ export default function MosqueServicesSection({
                             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                                 <h4 className="text-xl sm:text-2xl 2xl:text-3xl font-extrabold text-white flex items-center gap-3">
                                     <span className="flex h-11 w-11 2xl:h-14 2xl:w-14 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-amber-400/20 border border-amber-400/40 text-amber-300">
-                                        <ActiveIcon size={24} />
+                                        <DynamicIcon
+                                            icon={selectedService.icon}
+                                            iconKey={selectedService.iconKey}
+                                            size={24}
+                                        />
                                     </span>
                                     <span>{selectedService.title}</span>
                                 </h4>
@@ -309,13 +335,13 @@ export default function MosqueServicesSection({
 
                             {/* Interactive Slide Dots at Bottom */}
                             <div className="mt-5 flex items-center gap-2">
-                                {services.map((srv, idx) => (
+                                {visibleServices.map((srv, idx) => (
                                     <button
-                                        key={srv.id}
+                                        key={srv.id || idx}
                                         type="button"
                                         onClick={() => setActiveIndex(idx)}
                                         aria-label={`Show ${srv.shortName}`}
-                                        className={`h-2 rounded-full transition-all duration-300 ${idx === activeIndex
+                                        className={`h-2 rounded-full transition-all duration-300 ${idx === safeIndex
                                                 ? "w-8 bg-amber-400"
                                                 : "w-2 bg-white/25 hover:bg-white/50"
                                             }`}
@@ -330,10 +356,10 @@ export default function MosqueServicesSection({
             <style jsx>{`
         @keyframes serviceSlideTimer {
           from {
-            width: 0%;
+            transform: scaleX(0);
           }
           to {
-            width: 100%;
+            transform: scaleX(1);
           }
         }
         @keyframes leafSlide {
@@ -348,6 +374,7 @@ export default function MosqueServicesSection({
         }
         .animate-leafSlide {
           animation: leafSlide 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          will-change: transform, opacity;
         }
       `}</style>
         </section>

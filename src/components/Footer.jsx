@@ -20,6 +20,7 @@ import {
     Sparkles,
     ShieldCheck,
 } from "lucide-react";
+import useSectionInView from "@/hooks/useSectionInView";
 
 const EMBER_MOTES = [
     { left: "8%", delay: "0s", duration: "9s", size: "w-1.5 h-1.5" },
@@ -33,6 +34,20 @@ const EMBER_MOTES = [
     { left: "93%", delay: "1.1s", duration: "12.5s", size: "w-1.5 h-1.5" },
 ];
 
+const DEFAULT_QUICK_LINKS = [
+    { label: "Daily Salah Timetable", href: "#" },
+    { label: "Live Mosque Announcements", href: "#announcements" },
+    { label: "Madrasah & Nikah Services", href: "#services" },
+    { label: "Donate & Gift Aid", href: "#donate" },
+    { label: "Committee Login", href: "/dashboard/tv-control" },
+];
+
+const DEFAULT_POLICY_LINKS = [
+    { label: "Safeguarding Policy", href: "#safeguarding" },
+    { label: "Privacy & GDPR", href: "#privacy" },
+    { label: "Monthly Salah PDF", href: "#monthly-timetable" },
+];
+
 export default function MosqueLocationAndFooter({
     mosqueName = "Al-Noor Grand Mosque & Islamic Centre",
     streetAddress = "142 Whitechapel High Street",
@@ -41,10 +56,29 @@ export default function MosqueLocationAndFooter({
     phone = "020 7946 0821",
     email = "info@alnoor-mosque.org.uk",
     charityNumber = "1184920",
+    parkingNoticeTitle = "Jumu'ah & Taraweeh Parking Etiquette",
+    parkingNoticeBody = "Please do not block neighbours' driveways, double yellow lines, or bus lanes. Respecting our neighbours is part of our Islamic character.",
+    carParkTitle = "Mosque Rear Car Park",
+    carParkDetails = "45 spaces available • Free for worshippers during Salah",
+    transitTitle = "Public Transport",
+    transitDetails = "4 mins walk from Underground & High Street Bus Stops",
+    accessibilityDetails = "Step-free ground floor entrance, lift access to all floors, accessible Wudu facilities, and dedicated Blue Badge bays.",
+    openingHours = "Open daily from 30 minutes before Fajr until 30 minutes after Isha Jama'ah. Separate Sisters' Wudu & Prayer Hall.",
     googleMapsEmbedUrl = "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2482.823934406152!2d-0.0725!3d51.5155!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zNTHCsDMwJzU1LjgiTiAwwrAwNCcyMS4wIlc!5e0!3m2!1sen!2suk!4v1700000000000",
     directionsUrl = "https://maps.google.com/?q=E1+7PT",
     whatsappUrl = "https://wa.me/442079460821",
+    quickLinks = DEFAULT_QUICK_LINKS,
+    policyLinks = DEFAULT_POLICY_LINKS,
 }) {
+    const activeQuickLinks =
+        Array.isArray(quickLinks) && quickLinks.length > 0
+            ? quickLinks
+            : DEFAULT_QUICK_LINKS;
+    const activePolicyLinks =
+        Array.isArray(policyLinks) && policyLinks.length > 0
+            ? policyLinks
+            : DEFAULT_POLICY_LINKS;
+    const { ref: sectionRef, isInView } = useSectionInView();
     const [copiedField, setCopiedField] = useState("");
     const [currentYear, setCurrentYear] = useState(2026);
 
@@ -65,8 +99,9 @@ export default function MosqueLocationAndFooter({
 
     return (
         <footer
+            ref={sectionRef}
             id="visit-us"
-            className="relative w-full overflow-hidden bg-[#040907] pt-16 sm:pt-24 2xl:pt-28 text-white"
+            className={`relative w-full overflow-hidden bg-[#040907] pt-16 sm:pt-24 2xl:pt-28 text-white${!isInView ? " section-paused" : ""}`}
         >
             {/* Custom Footer Animations & Chamfered Octagon Geometry */}
             <style jsx>{`
@@ -146,20 +181,24 @@ export default function MosqueLocationAndFooter({
         }
         .anim-border-beam {
           animation: borderBeamSweep 5s linear infinite;
+          will-change: transform;
         }
         .anim-star-spin {
           animation: starRotateSlow 24s linear infinite;
+          will-change: transform;
         }
         .anim-ember {
           animation-name: emberFloatUp;
           animation-timing-function: ease-in-out;
           animation-iteration-count: infinite;
+          will-change: transform, opacity;
         }
         .anim-breathe {
           animation: ambientBreathe 7s ease-in-out infinite;
         }
         .anim-banner-shimmer {
           animation: shimmerBanner 4.2s ease-in-out infinite;
+          will-change: transform;
         }
       `}</style>
 
@@ -251,19 +290,17 @@ export default function MosqueLocationAndFooter({
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 2xl:gap-8">
                     {/* Left Side: UK Parking Etiquette, Transit & Accessibility */}
                     <div className="lg:col-span-6 flex flex-col justify-between gap-5">
-                        <div className="rounded-3xl border border-amber-400/30 bg-gradient-to-br from-amber-400/[0.12] to-[#081511]/95 p-6 sm:p-7 2xl:p-9 shadow-xl backdrop-blur-xl transition-all duration-300 hover:border-amber-400/50">
+                        <div className="rounded-3xl border border-amber-400/30 bg-gradient-to-br from-amber-400/[0.12] to-[#081511]/95 p-6 sm:p-7 2xl:p-9 shadow-xl backdrop-blur-md md:backdrop-blur-xl transition-all duration-300 hover:border-amber-400/50">
                             <div className="flex items-start gap-3.5">
                                 <span className="flex h-11 w-11 2xl:h-13 2xl:w-13 shrink-0 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300">
                                     <AlertTriangle className="h-5 w-5 2xl:h-6 2xl:w-6" />
                                 </span>
                                 <div>
                                     <h3 className="text-lg sm:text-xl 2xl:text-2xl font-extrabold text-amber-200">
-                                        Jumu&apos;ah &amp; Taraweeh Parking Etiquette
+                                        {parkingNoticeTitle}
                                     </h3>
                                     <p className="mt-2 text-xs sm:text-sm 2xl:text-lg leading-relaxed text-slate-200">
-                                        Please do not block neighbours&apos; driveways, double yellow
-                                        lines, or bus lanes. Respecting our neighbours is part of our
-                                        Islamic character.
+                                        {parkingNoticeBody}
                                     </p>
                                 </div>
                             </div>
@@ -272,9 +309,9 @@ export default function MosqueLocationAndFooter({
                                 <div className="flex items-start gap-2.5 rounded-2xl border border-white/10 bg-black/35 p-3.5 2xl:p-4 transition hover:border-amber-400/35">
                                     <Car className="mt-0.5 h-4 w-4 2xl:h-5 2xl:w-5 shrink-0 text-amber-400" />
                                     <div>
-                                        <p className="font-bold text-white">Mosque Rear Car Park</p>
+                                        <p className="font-bold text-white">{carParkTitle}</p>
                                         <p className="mt-0.5 text-slate-400">
-                                            45 spaces available • Free for worshippers during Salah
+                                            {carParkDetails}
                                         </p>
                                     </div>
                                 </div>
@@ -282,9 +319,9 @@ export default function MosqueLocationAndFooter({
                                 <div className="flex items-start gap-2.5 rounded-2xl border border-white/10 bg-black/35 p-3.5 2xl:p-4 transition hover:border-emerald-400/35">
                                     <Train className="mt-0.5 h-4 w-4 2xl:h-5 2xl:w-5 shrink-0 text-emerald-400" />
                                     <div>
-                                        <p className="font-bold text-white">Public Transport</p>
+                                        <p className="font-bold text-white">{transitTitle}</p>
                                         <p className="mt-0.5 text-slate-400">
-                                            4 mins walk from Underground &amp; High Street Bus Stops
+                                            {transitDetails}
                                         </p>
                                     </div>
                                 </div>
@@ -302,8 +339,7 @@ export default function MosqueLocationAndFooter({
                                     </h4>
                                 </div>
                                 <p className="mt-3 text-xs sm:text-sm 2xl:text-base leading-relaxed text-slate-300">
-                                    Step-free ground floor entrance, lift access to all floors,
-                                    accessible Wudu facilities, and dedicated Blue Badge bays.
+                                    {accessibilityDetails}
                                 </p>
                             </div>
 
@@ -317,8 +353,7 @@ export default function MosqueLocationAndFooter({
                                     </h4>
                                 </div>
                                 <p className="mt-3 text-xs sm:text-sm 2xl:text-base leading-relaxed text-slate-300">
-                                    Open daily from 30 minutes before Fajr until 30 minutes after
-                                    Isha Jama&apos;ah. Separate Sisters&apos; Wudu &amp; Prayer Hall.
+                                    {openingHours}
                                 </p>
                             </div>
                         </div>
@@ -359,7 +394,7 @@ export default function MosqueLocationAndFooter({
 
                 {/* 4. CHAMFERED OCTAGONAL SHIELD COMMUNITY ACTION & BACK-TO-TOP BANNER */}
                 <div className="mt-12 2xl:mt-16 p-[1.5px] footer-octagon-outer bg-gradient-to-r from-amber-300/60 via-emerald-400/40 to-amber-300/60 shadow-[0_20px_60px_rgba(0,0,0,0.75)]">
-                    <div className="relative footer-octagon-inner overflow-hidden bg-gradient-to-r from-[#0b211a]/95 via-[#071510]/95 to-[#0b211a]/95 px-6 py-6 sm:px-10 sm:py-7 2xl:px-14 2xl:py-9 backdrop-blur-2xl">
+                    <div className="relative footer-octagon-inner overflow-hidden bg-gradient-to-r from-[#0b211a]/95 via-[#071510]/95 to-[#0b211a]/95 px-6 py-6 sm:px-10 sm:py-7 2xl:px-14 2xl:py-9 backdrop-blur-md md:backdrop-blur-2xl">
                         <span
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-y-0 w-28 bg-gradient-to-r from-transparent via-amber-200/20 to-transparent anim-banner-shimmer"
@@ -443,14 +478,8 @@ export default function MosqueLocationAndFooter({
                                 Quick Links
                             </h5>
                             <ul className="mt-3.5 space-y-2.5 text-xs sm:text-sm 2xl:text-base text-slate-300">
-                                {[
-                                    { label: "Daily Salah Timetable", href: "#" },
-                                    { label: "Live Mosque Announcements", href: "#announcements" },
-                                    { label: "Madrasah & Nikah Services", href: "#services" },
-                                    { label: "Donate & Gift Aid", href: "#donate" },
-                                    { label: "Committee Login", href: "/dashboard/tv-control" },
-                                ].map((link) => (
-                                    <li key={link.label}>
+                                {activeQuickLinks.map((link, idx) => (
+                                    <li key={`${link.label}-${idx}`}>
                                         <a
                                             href={link.href}
                                             className="group inline-flex items-center gap-1.5 transition-all duration-300 hover:translate-x-1.5 hover:text-amber-300"
@@ -521,16 +550,16 @@ export default function MosqueLocationAndFooter({
                             </span>
                         </div>
 
-                        <div className="flex items-center gap-5">
-                            <a href="#safeguarding" className="hover:text-white transition">
-                                Safeguarding Policy
-                            </a>
-                            <a href="#privacy" className="hover:text-white transition">
-                                Privacy &amp; GDPR
-                            </a>
-                            <a href="#monthly-timetable" className="hover:text-white transition">
-                                Monthly Salah PDF
-                            </a>
+                        <div className="flex flex-wrap items-center gap-5">
+                            {activePolicyLinks.map((link, idx) => (
+                                <a
+                                    key={`${link.label}-${idx}`}
+                                    href={link.href}
+                                    className="hover:text-white transition"
+                                >
+                                    {link.label}
+                                </a>
+                            ))}
                         </div>
                     </div>
                 </div>

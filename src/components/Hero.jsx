@@ -11,7 +11,8 @@ import {
     Maximize2,
 } from "lucide-react";
 import { siteConfig, DEFAULT_DISPLAY_CONFIG } from "@/config/siteConfig";
-import { fetchMosqueDisplay } from "@/lib/mosqueDisplayApi";
+import { fetchMosqueConfig } from "@/lib/mosqueDisplayApi";
+import useSectionInView from "@/hooks/useSectionInView";
 
 const DEFAULT_PRAYER_TIMES = DEFAULT_DISPLAY_CONFIG.prayerTimes;
 const POLL_INTERVAL_MS = 15000;
@@ -36,23 +37,42 @@ function formatCountdown(totalSeconds) {
 }
 
 export default function MosqueHeroSection({
-    mosqueName = siteConfig.mosqueName,
-    locationText = siteConfig.locationText,
-    heroImageUrl = siteConfig.heroImageUrl,
+    mosqueName: initialMosqueName = siteConfig.mosqueName,
+    locationText: initialLocationText = siteConfig.locationText,
+    heroImageUrl: initialHeroImageUrl = siteConfig.heroImageUrl,
+    taglines: initialTaglines = siteConfig.taglines || MOSQUE_TAGLINES,
     prayerTimes: initialPrayerTimes = DEFAULT_PRAYER_TIMES,
     sunriseTime: initialSunriseTime = DEFAULT_DISPLAY_CONFIG.sunrise,
     jumuahTime: initialJumuahTime = DEFAULT_DISPLAY_CONFIG.jumuah1,
     jumuah2Time: initialJumuah2Time = DEFAULT_DISPLAY_CONFIG.jumuah2,
 }) {
     const canvasRef = useRef(null);
+    const { ref: sectionRef, isInView } = useSectionInView({ initialInView: true });
+    const isInViewRef = useRef(isInView);
+    const resumeCanvasRef = useRef(null);
     const [now, setNow] = useState(null);
     const [is24Hour, setIs24Hour] = useState(true);
     const [liveConfig, setLiveConfig] = useState({
+        mosqueName: initialMosqueName,
+        locationText: initialLocationText,
+        heroImageUrl: initialHeroImageUrl,
+        taglines:
+            Array.isArray(initialTaglines) && initialTaglines.length > 0
+                ? initialTaglines
+                : MOSQUE_TAGLINES,
         prayerTimes: initialPrayerTimes,
         sunrise: initialSunriseTime,
         jumuah1: initialJumuahTime,
         jumuah2: initialJumuah2Time,
     });
+
+    const mosqueName = liveConfig.mosqueName;
+    const locationText = liveConfig.locationText;
+    const heroImageUrl = liveConfig.heroImageUrl;
+    const activeTaglines =
+        Array.isArray(liveConfig.taglines) && liveConfig.taglines.length > 0
+            ? liveConfig.taglines
+            : MOSQUE_TAGLINES;
 
     // Portfolio-style Typewriter State for Mosque Subtitle in Top Bar
     const [taglineIndex, setTaglineIndex] = useState(0);
@@ -60,28 +80,41 @@ export default function MosqueHeroSection({
     const [isDeletingTagline, setIsDeletingTagline] = useState(false);
 
     useEffect(() => {
-        const fullText = MOSQUE_TAGLINES[taglineIndex];
+        isInViewRef.current = isInView;
+        if (isInView && resumeCanvasRef.current) {
+            resumeCanvasRef.current();
+        }
+    }, [isInView]);
+
+    useEffect(() => {
+        if (!isInView) return;
+
+        const fullText = activeTaglines[taglineIndex % activeTaglines.length] || "";
         const speed = isDeletingTagline ? 55 : 95;
+        let holdTimer = null;
 
         const timer = setTimeout(() => {
             if (!isDeletingTagline) {
                 const nextText = fullText.substring(0, typedTagline.length + 1);
                 setTypedTagline(nextText);
                 if (nextText === fullText) {
-                    setTimeout(() => setIsDeletingTagline(true), 2000);
+                    holdTimer = setTimeout(() => setIsDeletingTagline(true), 2000);
                 }
             } else {
                 const nextText = fullText.substring(0, typedTagline.length - 1);
                 setTypedTagline(nextText);
                 if (nextText === "") {
                     setIsDeletingTagline(false);
-                    setTaglineIndex((prev) => (prev + 1) % MOSQUE_TAGLINES.length);
+                    setTaglineIndex((prev) => (prev + 1) % activeTaglines.length);
                 }
             }
         }, speed);
 
-        return () => clearTimeout(timer);
-    }, [typedTagline, isDeletingTagline, taglineIndex]);
+        return () => {
+            clearTimeout(timer);
+            if (holdTimer) clearTimeout(holdTimer);
+        };
+    }, [typedTagline, isDeletingTagline, taglineIndex, isInView, activeTaglines]);
 
     const prayerTimes = liveConfig.prayerTimes;
     const sunriseTime = liveConfig.sunrise;
@@ -93,35 +126,52 @@ export default function MosqueHeroSection({
         const canvas = canvasRef.current;
         if (!canvas) return;
         const ctx = canvas.getContext("2d");
-        let animationFrameId;
+        if (!ctx) return;
 
+        const prefersReducedMotion =
+            typeof window !== "undefined" &&
+            window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        let animationFrameId = null;
         let width = (canvas.width = canvas.offsetWidth);
         let height = (canvas.height = canvas.offsetHeight);
+        let isMobile = window.innerWidth < 768;
+
+        const createStreaks = (count, w, h) =>
+            Array.from({ length: count }, () => ({
+                x: (Math.random() - 0.5) * w * 1.9,
+                y: (Math.random() - 0.5) * h * 1.9,
+                z: Math.random() * 1000 + 100,
+                prevZ: 1000,
+                isBright: Math.random() > 0.6,
+            }));
+
+        const createMotes = (count, w, h) =>
+            Array.from({ length: count }, () => ({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: Math.random() * 2 + 0.8,
+                vy: -(Math.random() * 0.45 + 0.15),
+                vx: (Math.random() - 0.5) * 0.25,
+                phase: Math.random() * Math.PI * 2,
+            }));
+
+        let streaks = createStreaks(isMobile ? 45 : 130, width, height);
+        let motes = createMotes(isMobile ? 14 : 36, width, height);
 
         const handleResize = () => {
             if (!canvas) return;
             width = canvas.width = canvas.offsetWidth;
             height = canvas.height = canvas.offsetHeight;
+            const nextIsMobile = window.innerWidth < 768;
+            if (nextIsMobile !== isMobile) {
+                isMobile = nextIsMobile;
+                streaks = createStreaks(isMobile ? 45 : 130, width, height);
+                motes = createMotes(isMobile ? 14 : 36, width, height);
+            }
         };
         window.addEventListener("resize", handleResize);
-
-        const numStreaks = 130;
-        const streaks = Array.from({ length: numStreaks }, () => ({
-            x: (Math.random() - 0.5) * width * 1.9,
-            y: (Math.random() - 0.5) * height * 1.9,
-            z: Math.random() * 1000 + 100,
-            prevZ: 1000,
-            isBright: Math.random() > 0.6,
-        }));
-
-        const motes = Array.from({ length: 36 }, () => ({
-            x: Math.random() * width,
-            y: Math.random() * height,
-            r: Math.random() * 2 + 0.8,
-            vy: -(Math.random() * 0.45 + 0.15),
-            vx: (Math.random() - 0.5) * 0.25,
-            phase: Math.random() * Math.PI * 2,
-        }));
 
         const ripples = [
             { radius: 60, maxRadius: 520, speed: 0.75 },
@@ -132,32 +182,39 @@ export default function MosqueHeroSection({
         let frameCount = 0;
 
         const render = () => {
+            if (!isInViewRef.current) {
+                animationFrameId = null;
+                return;
+            }
+
             frameCount += 1;
             ctx.clearRect(0, 0, width, height);
 
             const cx = width * 0.5;
             const cy = height * 0.44;
 
-            // Subtle 3D Perspective Geometric Grid Floor
-            ctx.save();
-            ctx.strokeStyle = "rgba(251, 191, 36, 0.12)";
-            ctx.lineWidth = 1;
+            // Subtle 3D Perspective Geometric Grid Floor (skipped on mobile screens)
+            if (!isMobile) {
+                ctx.save();
+                ctx.strokeStyle = "rgba(251, 191, 36, 0.12)";
+                ctx.lineWidth = 1;
 
-            const horizonY = height * 0.63;
-            for (let i = -9; i <= 9; i++) {
-                ctx.beginPath();
-                ctx.moveTo(cx + i * 40, horizonY);
-                ctx.lineTo(cx + i * 225, height);
-                ctx.stroke();
+                const horizonY = height * 0.63;
+                for (let i = -9; i <= 9; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(cx + i * 40, horizonY);
+                    ctx.lineTo(cx + i * 225, height);
+                    ctx.stroke();
+                }
+                for (let j = 1; j <= 5; j++) {
+                    const y = horizonY + Math.pow(j / 5, 1.7) * (height - horizonY);
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(width, y);
+                    ctx.stroke();
+                }
+                ctx.restore();
             }
-            for (let j = 1; j <= 5; j++) {
-                const y = horizonY + Math.pow(j / 5, 1.7) * (height - horizonY);
-                ctx.beginPath();
-                ctx.moveTo(0, y);
-                ctx.lineTo(width, y);
-                ctx.stroke();
-            }
-            ctx.restore();
 
             // Expanding Concentric Golden Energy Ripples
             for (let r = 0; r < ripples.length; r++) {
@@ -259,13 +316,28 @@ export default function MosqueHeroSection({
                 if (shootingStar.life <= 0) shootingStar = null;
             }
 
-            animationFrameId = requestAnimationFrame(render);
+            if (isInViewRef.current && !prefersReducedMotion) {
+                animationFrameId = requestAnimationFrame(render);
+            } else {
+                animationFrameId = null;
+            }
         };
 
-        render();
+        resumeCanvasRef.current = () => {
+            if (animationFrameId === null && isInViewRef.current && !prefersReducedMotion) {
+                animationFrameId = requestAnimationFrame(render);
+            }
+        };
+
+        if (isInViewRef.current) {
+            render();
+        }
 
         return () => {
-            cancelAnimationFrame(animationFrameId);
+            if (animationFrameId !== null) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            resumeCanvasRef.current = null;
             window.removeEventListener("resize", handleResize);
         };
     }, []);
@@ -282,20 +354,28 @@ export default function MosqueHeroSection({
         };
     }, []);
 
-    // 3. Live sync Salah times, Sunrise & Jumu'ah from Express API every 15s
+    // 3. Live sync Salah times, Sunrise, Jumu'ah & Hero Identity from Express API every 15s
     useEffect(() => {
         let active = true;
 
         const syncDisplay = async () => {
             try {
-                const data = await fetchMosqueDisplay();
+                const data = await fetchMosqueConfig();
                 if (!active) return;
-                setLiveConfig({
+                setLiveConfig((prev) => ({
+                    mosqueName: data.identity?.mosqueName || prev.mosqueName,
+                    locationText: data.identity?.locationText || prev.locationText,
+                    heroImageUrl: data.identity?.heroImageUrl || prev.heroImageUrl,
+                    taglines:
+                        Array.isArray(data.identity?.taglines) &&
+                        data.identity.taglines.length > 0
+                            ? data.identity.taglines
+                            : prev.taglines,
                     prayerTimes: data.prayerTimes,
                     sunrise: data.sunrise,
                     jumuah1: data.jumuah1,
                     jumuah2: data.jumuah2,
-                });
+                }));
             } catch {
                 // Keep fallback times if API is temporarily unavailable
             }
@@ -449,7 +529,10 @@ export default function MosqueHeroSection({
     })();
 
     return (
-        <section className="relative min-h-screen xl:h-screen w-full overflow-hidden bg-[#040908] text-white flex flex-col justify-between selection:bg-amber-400/30">
+        <section
+            ref={sectionRef}
+            className={`relative min-h-screen xl:h-screen w-full overflow-hidden bg-[#040908] text-white flex flex-col justify-between selection:bg-amber-400/30${!isInView ? " section-paused" : ""}`}
+        >
             {/* Multi-Layered 3D, Orbital, Sacred Geometry & Octagonal Bevel Styles */}
             <style jsx>{`
         .perspective-stage {
@@ -579,27 +662,34 @@ export default function MosqueHeroSection({
 
         .anim-bg-kenburns {
           animation: bgSlowKenBurns 24s ease-in-out infinite;
+          will-change: transform;
         }
         .anim-holo-float {
           animation: holoPortalFloat 6.5s ease-in-out infinite;
+          will-change: transform;
         }
         .anim-saturn-cw {
           animation: saturnRingSpin 16s linear infinite;
+          will-change: transform;
         }
         .anim-saturn-ccw {
           animation: saturnRingCounter 22s linear infinite;
+          will-change: transform;
         }
         .anim-star-cw {
           animation: sacredStarSpin 48s linear infinite;
+          will-change: transform;
         }
         .anim-star-ccw {
           animation: sacredStarReverse 36s linear infinite;
+          will-change: transform;
         }
         .anim-beam {
           animation: beamPulse 4s ease-in-out infinite;
         }
         .anim-shimmer {
           animation: shimmerSweep 3.8s ease-in-out infinite;
+          will-change: transform;
         }
         .anim-bob {
           animation: badgeBob 4.5s ease-in-out infinite;
@@ -646,12 +736,12 @@ export default function MosqueHeroSection({
             {/* Ambient Radial Core Glow Behind Floating Clock */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1] h-[520px] w-[520px] rounded-full bg-amber-400/20 blur-[140px] animate-pulse"
+                className="pointer-events-none absolute top-[44%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1] h-[520px] w-[520px] rounded-full bg-amber-400/20 blur-[75px] md:blur-[140px] animate-pulse"
             />
 
             {/* Top Bar with Portfolio-Style Typewriter Role Animation Under Mosque Name */}
             <div className="anim-enter-1 relative z-10 mx-auto w-full max-w-[94vw] 2xl:max-w-[1760px] px-4 pt-4 sm:pt-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-black/45 px-4 py-3 sm:px-6 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.55)]">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-black/45 px-4 py-3 sm:px-6 backdrop-blur-md md:backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.55)]">
                     <div className="flex items-center gap-3.5">
                         <span className="anim-bob flex h-11 w-11 2xl:h-14 2xl:w-14 items-center justify-center rounded-xl bg-amber-400/15 border border-amber-400/35 text-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.25)] shrink-0">
                             <Compass className="h-5 w-5 2xl:h-7 2xl:w-7" />
@@ -756,7 +846,7 @@ export default function MosqueHeroSection({
                 <div className="anim-holo-float relative z-10 flex flex-col items-center justify-center w-full max-w-4xl 2xl:max-w-5xl">
                     {/* Top Floating Status & Format Pill */}
                     <div className="mb-2 flex items-center justify-center gap-2.5">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/45 bg-black/55 px-4 py-1 2xl:px-5 2xl:py-1.5 text-xs sm:text-sm 2xl:text-base font-semibold text-emerald-200 backdrop-blur-xl shadow-lg">
+                        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/45 bg-black/55 px-4 py-1 2xl:px-5 2xl:py-1.5 text-xs sm:text-sm 2xl:text-base font-semibold text-emerald-200 backdrop-blur-md md:backdrop-blur-xl shadow-lg">
                             <span className="relative flex h-2.5 w-2.5">
                                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
@@ -767,7 +857,7 @@ export default function MosqueHeroSection({
                         <button
                             type="button"
                             onClick={() => setIs24Hour((prev) => !prev)}
-                            className="rounded-full border border-amber-300/35 bg-black/55 px-3.5 py-1 2xl:px-4 2xl:py-1.5 text-xs 2xl:text-sm font-bold tracking-wider text-amber-300 backdrop-blur-xl transition hover:border-amber-400 hover:bg-amber-400/15 active:scale-95 shadow-lg"
+                            className="rounded-full border border-amber-300/35 bg-black/55 px-3.5 py-1 2xl:px-4 2xl:py-1.5 text-xs 2xl:text-sm font-bold tracking-wider text-amber-300 backdrop-blur-md md:backdrop-blur-xl transition hover:border-amber-400 hover:bg-amber-400/15 active:scale-95 shadow-lg"
                         >
                             {is24Hour ? "24H" : "12H"}
                         </button>
@@ -844,7 +934,7 @@ export default function MosqueHeroSection({
                     </div>
 
                     {/* Sleek Floating Next-Salah Countdown Pill */}
-                    <div className="relative overflow-hidden mt-4 w-full max-w-md sm:max-w-xl 2xl:max-w-2xl rounded-full border border-amber-400/45 bg-black/60 px-5 py-2.5 sm:px-7 sm:py-3 backdrop-blur-xl shadow-[0_14px_45px_rgba(0,0,0,0.75)]">
+                    <div className="relative overflow-hidden mt-4 w-full max-w-md sm:max-w-xl 2xl:max-w-2xl rounded-full border border-amber-400/45 bg-black/60 px-5 py-2.5 sm:px-7 sm:py-3 backdrop-blur-md md:backdrop-blur-xl shadow-[0_14px_45px_rgba(0,0,0,0.75)]">
                         <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-amber-400/25 to-emerald-400/15 transition-all duration-1000"
@@ -887,7 +977,7 @@ export default function MosqueHeroSection({
                                     }`}
                             >
                                 <div
-                                    className={`relative h-full w-full octagon-shield-inner overflow-hidden px-5 py-4 2xl:px-7 2xl:py-6 backdrop-blur-2xl ${isNext
+                                    className={`relative h-full w-full octagon-shield-inner overflow-hidden px-5 py-4 2xl:px-7 2xl:py-6 backdrop-blur-md md:backdrop-blur-2xl ${isNext
                                             ? "bg-gradient-to-b from-[#17352a]/95 via-[#091813]/95 to-[#050c0a]/98"
                                             : "bg-[#06110e]/92 group-hover:bg-[#081713]/95"
                                         }`}

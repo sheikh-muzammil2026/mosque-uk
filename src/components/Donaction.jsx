@@ -14,6 +14,7 @@ import {
     Coins,
     Compass,
 } from "lucide-react";
+import useSectionInView from "@/hooks/useSectionInView";
 
 const PRESET_AMOUNTS = [10, 25, 50, 100];
 
@@ -40,6 +41,13 @@ const DONATION_FUNDS = [
     },
 ];
 
+const DEFAULT_TICKER_MESSAGES = [
+    "“Charity does not decrease wealth.” — Sahih Muslim 2588",
+    "100% Zakat Distribution Policy",
+    "UK HMRC Gift Aid Eligible (+25% at £0 Extra Cost)",
+    "Zero Platform Fees on Direct Bank Transfer",
+];
+
 export default function MosqueDonationSection({
     charityNumber = "1184920",
     accountName = "AL-NOOR GRAND MOSQUE TRUST",
@@ -47,11 +55,30 @@ export default function MosqueDonationSection({
     accountNumber = "83920145",
     donationUrl = "https://yourmosque.co.uk/donate",
     qrImageUrl = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=https://yourmosque.co.uk/donate",
+    presetAmounts = PRESET_AMOUNTS,
+    donationFunds = DONATION_FUNDS,
+    tickerMessages = DEFAULT_TICKER_MESSAGES,
     onDonateSubmit,
 }) {
+    const activePresets =
+        Array.isArray(presetAmounts) && presetAmounts.length > 0
+            ? presetAmounts
+            : PRESET_AMOUNTS;
+    const activeFunds =
+        Array.isArray(donationFunds) && donationFunds.length > 0
+            ? donationFunds
+            : DONATION_FUNDS;
+    const activeTicker =
+        Array.isArray(tickerMessages) && tickerMessages.length > 0
+            ? tickerMessages
+            : DEFAULT_TICKER_MESSAGES;
+
+    const { ref: sectionRef, isInView } = useSectionInView();
     const [frequency, setFrequency] = useState("one-off");
-    const [selectedFund, setSelectedFund] = useState("general");
-    const [amount, setAmount] = useState(25);
+    const [selectedFund, setSelectedFund] = useState(
+        activeFunds[0]?.id || "general"
+    );
+    const [amount, setAmount] = useState(activePresets[1] ?? activePresets[0] ?? 25);
     const [customAmount, setCustomAmount] = useState("");
     const [giftAid, setGiftAid] = useState(true);
     const [copiedField, setCopiedField] = useState("");
@@ -110,29 +137,32 @@ export default function MosqueDonationSection({
 
     return (
         <section
+            ref={sectionRef}
             id="donate"
-            className="relative w-full overflow-hidden bg-[#040908] pt-16 sm:pt-24 2xl:pt-28 pb-24 sm:pb-32 2xl:pb-36 text-white border-t border-white/10"
+            className={`relative w-full overflow-hidden bg-[#040908] pt-16 sm:pt-24 2xl:pt-28 pb-24 sm:pb-32 2xl:pb-36 text-white border-t border-white/10${!isInView ? " section-paused" : ""}`}
         >
             {/* Ambient Radial Lighting */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-24 right-1/4 h-[520px] w-[520px] rounded-full bg-amber-400/[0.11] blur-[150px]"
+                className="pointer-events-none absolute -top-24 right-1/4 h-[520px] w-[520px] rounded-full bg-amber-400/[0.11] blur-[75px] md:blur-[140px]"
             />
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-24 left-1/5 h-[480px] w-[480px] rounded-full bg-emerald-500/[0.09] blur-[150px]"
+                className="pointer-events-none absolute -bottom-24 left-1/5 h-[480px] w-[480px] rounded-full bg-emerald-500/[0.09] blur-[75px] md:blur-[140px]"
             />
 
             <div className="relative z-10 mx-auto w-full max-w-[94vw] 2xl:max-w-[1760px] px-4">
                 {/* 6. Live Sadaqah Trust & Impact Ticker Ribbon */}
                 <div className="mb-8 overflow-hidden rounded-full border border-amber-400/25 bg-black/50 py-2 px-4 backdrop-blur-md">
                     <div className="flex whitespace-nowrap anim-sadaqah-marquee gap-10 text-xs sm:text-sm font-bold tracking-wider text-amber-200/90">
-                        <span>✦ “Charity does not decrease wealth.” — Sahih Muslim 2588</span>
-                        <span className="text-emerald-300">✦ 100% Zakat Distribution Policy</span>
-                        <span>✦ UK HMRC Gift Aid Eligible (+25% at £0 Extra Cost)</span>
-                        <span className="text-emerald-300">✦ Zero Platform Fees on Direct Bank Transfer</span>
-                        <span>✦ “Charity does not decrease wealth.” — Sahih Muslim 2588</span>
-                        <span className="text-emerald-300">✦ 100% Zakat Distribution Policy</span>
+                        {[...activeTicker, ...activeTicker].map((msg, idx) => (
+                            <span
+                                key={idx}
+                                className={idx % 2 === 1 ? "text-emerald-300" : undefined}
+                            >
+                                ✦ {msg}
+                            </span>
+                        ))}
                     </div>
                 </div>
 
@@ -166,7 +196,7 @@ export default function MosqueDonationSection({
                     {/* LEFT 7 COLS: Sweeping Asymmetric Leaf Donation Console */}
                     <form
                         onSubmit={handleProceed}
-                        className="lg:col-span-7 relative flex flex-col justify-between overflow-hidden rounded-tl-[4rem] rounded-br-[4rem] rounded-tr-2xl rounded-bl-2xl border border-amber-400/30 border-l-4 border-l-amber-400 bg-gradient-to-br from-[#0c211a]/95 via-[#071410]/95 to-[#040a08]/98 p-6 sm:p-9 lg:p-10 2xl:p-14 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+                        className="lg:col-span-7 relative flex flex-col justify-between overflow-hidden rounded-tl-[4rem] rounded-br-[4rem] rounded-tr-2xl rounded-bl-2xl border border-amber-400/30 border-l-4 border-l-amber-400 bg-gradient-to-br from-[#0c211a]/95 via-[#071410]/95 to-[#040a08]/98 p-6 sm:p-9 lg:p-10 2xl:p-14 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)] backdrop-blur-md md:backdrop-blur-2xl"
                     >
                         {/* Subtle Inner Geometric Hairline */}
                         <div
@@ -235,7 +265,7 @@ export default function MosqueDonationSection({
                                     1. Select Cause / Fund
                                 </label>
                                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    {DONATION_FUNDS.map((fund) => {
+                                    {activeFunds.map((fund) => {
                                         const active = selectedFund === fund.id;
                                         return (
                                             <button
@@ -274,7 +304,7 @@ export default function MosqueDonationSection({
                                 </label>
 
                                 <div className="mt-3 grid grid-cols-4 gap-3">
-                                    {PRESET_AMOUNTS.map((preset) => {
+                                    {activePresets.map((preset) => {
                                         const isSelected = !customAmount && amount === preset;
                                         const showBurst = burstPreset === preset;
                                         return (
@@ -375,12 +405,14 @@ export default function MosqueDonationSection({
                     <div className="lg:col-span-5 flex flex-col justify-between gap-7 perspective-bank">
                         {/* 1. Octagonal Shield QR Portal */}
                         <div className="p-[1.5px] donate-octagon-outer bg-gradient-to-br from-amber-300/70 via-amber-500/30 to-emerald-400/50 shadow-[0_25px_70px_rgba(0,0,0,0.8)]">
-                            <div className="donate-octagon-inner relative flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6 bg-gradient-to-b from-[#132c23]/95 via-[#081611]/95 to-[#040a08]/98 p-6 sm:p-8 2xl:p-10 backdrop-blur-2xl">
+                            <div className="donate-octagon-inner relative flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6 bg-gradient-to-b from-[#132c23]/95 via-[#081611]/95 to-[#040a08]/98 p-6 sm:p-8 2xl:p-10 backdrop-blur-md md:backdrop-blur-2xl">
                                 <div className="relative shrink-0 overflow-hidden rounded-2xl border-2 border-amber-300/60 bg-white p-3 2xl:p-4 shadow-[0_0_35px_rgba(251,191,36,0.25)]">
                                     <div
                                         aria-hidden="true"
-                                        className="pointer-events-none absolute inset-x-0 h-6 bg-gradient-to-b from-transparent via-amber-400/40 to-transparent anim-qr-scan"
-                                    />
+                                        className="pointer-events-none absolute inset-0 anim-qr-scan"
+                                    >
+                                        <div className="h-6 w-full bg-gradient-to-b from-transparent via-amber-400/40 to-transparent" />
+                                    </div>
                                     <img
                                         src={qrImageUrl}
                                         alt="Scan QR Code to Donate to the Mosque"
@@ -416,7 +448,7 @@ export default function MosqueDonationSection({
                             }}
                             className="p-[1.5px] donate-octagon-outer bg-gradient-to-br from-emerald-400/65 via-amber-300/45 to-amber-500/60 shadow-[0_25px_70px_rgba(0,0,0,0.85)]"
                         >
-                            <div className="relative donate-octagon-inner overflow-hidden bg-gradient-to-br from-[#0e261d]/95 via-[#071510]/95 to-[#040a08]/98 p-6 sm:p-8 2xl:p-10 backdrop-blur-2xl">
+                            <div className="relative donate-octagon-inner overflow-hidden bg-gradient-to-br from-[#0e261d]/95 via-[#071510]/95 to-[#040a08]/98 p-6 sm:p-8 2xl:p-10 backdrop-blur-md md:backdrop-blur-2xl">
                                 {/* Metallic Pointer Foil Spotlight */}
                                 <div
                                     aria-hidden="true"
@@ -607,13 +639,13 @@ export default function MosqueDonationSection({
         }
         @keyframes qrScan {
           0% {
-            top: -10%;
+            transform: translateY(-10%);
           }
           50% {
-            top: 95%;
+            transform: translateY(95%);
           }
           100% {
-            top: -10%;
+            transform: translateY(-10%);
           }
         }
         @keyframes medallionSpin {
@@ -626,9 +658,11 @@ export default function MosqueDonationSection({
         }
         .anim-sadaqah-marquee {
           animation: sadaqahMarquee 26s linear infinite;
+          will-change: transform;
         }
         .anim-liquid-wave {
           animation: liquidWave 3.2s ease-in-out infinite;
+          will-change: transform;
         }
         .anim-odometer {
           animation: odometerRoll 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -638,6 +672,7 @@ export default function MosqueDonationSection({
         }
         .anim-sonar-ring {
           animation: sonarRingExpand 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+          will-change: transform, opacity;
         }
         .anim-sparkle-1 { animation: sparkleBurst1 0.65s ease-out forwards; }
         .anim-sparkle-2 { animation: sparkleBurst2 0.65s ease-out forwards; }
@@ -645,9 +680,11 @@ export default function MosqueDonationSection({
         .anim-sparkle-4 { animation: sparkleBurst4 0.65s ease-out forwards; }
         .anim-qr-scan {
           animation: qrScan 3.2s ease-in-out infinite;
+          will-change: transform;
         }
         .anim-medallion-spin {
           animation: medallionSpin 24s linear infinite;
+          will-change: transform;
         }
       `}</style>
         </section>

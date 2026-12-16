@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/config/siteConfig";
+import { getMosqueConfig } from "@/lib/mosqueConfigServer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -12,10 +13,17 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata = {
-  title: `${siteConfig.mosqueName} | UK Salah Timetable & Mosque Display`,
-  description: `Live UK Salah times, Jumu'ah schedule, mosque announcements, and 36"+ hall display for ${siteConfig.mosqueName}, ${siteConfig.locationText}.`,
-};
+export async function generateMetadata() {
+  const config = await getMosqueConfig();
+  const mosqueName = config?.identity?.mosqueName || siteConfig.mosqueName;
+  const locationText =
+    config?.identity?.locationText || siteConfig.locationText;
+
+  return {
+    title: `${mosqueName} | UK Salah Timetable & Mosque Display`,
+    description: `Live UK Salah times, Jumu'ah schedule, mosque announcements, and 36"+ hall display for ${mosqueName}, ${locationText}.`,
+  };
+}
 
 export default function RootLayout({ children }) {
   return (

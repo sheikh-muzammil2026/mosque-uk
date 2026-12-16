@@ -5,50 +5,107 @@ import MosqueHeroSection from "@/components/Hero";
 import MosqueImamsAndGovernance from "@/components/Imam&gorvorn";
 import MosqueNoticeAndHadithSection from "@/components/MosqueNoticeAndHadithSection";
 import MosqueServicesSection from "@/components/MosqueServicesSection";
-import { siteConfig, DEFAULT_DISPLAY_CONFIG } from "@/config/siteConfig";
+import { getMosqueConfig } from "@/lib/mosqueConfigServer";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const config = await getMosqueConfig();
+  const {
+    identity,
+    prayerTimes,
+    sunrise,
+    jumuah1,
+    jumuah2,
+    announcements,
+    notices,
+    servicesConfig,
+    leadership,
+    donation,
+    faqSection,
+    locationFooter,
+  } = config;
+
   return (
     <main className="min-h-screen bg-[#050b09]">
       {/* 1. Full-Screen Hero + Live UK Time + Live API-Synced 5-Waqt Timetable */}
       <MosqueHeroSection
-        mosqueName={siteConfig.mosqueName}
-        locationText={siteConfig.locationText}
-        heroImageUrl={siteConfig.heroImageUrl}
-        prayerTimes={DEFAULT_DISPLAY_CONFIG.prayerTimes}
-        sunriseTime={DEFAULT_DISPLAY_CONFIG.sunrise}
-        jumuahTime={DEFAULT_DISPLAY_CONFIG.jumuah1}
-        jumuah2Time={DEFAULT_DISPLAY_CONFIG.jumuah2}
+        mosqueName={identity.mosqueName}
+        locationText={identity.locationText}
+        heroImageUrl={identity.heroImageUrl}
+        taglines={identity.taglines}
+        prayerTimes={prayerTimes}
+        sunriseTime={sunrise}
+        jumuahTime={jumuah1}
+        jumuah2Time={jumuah2}
+      />
+
+
+
+      {/* 3. UK Mosque Services, Madrasah & Janazah Care */}
+      <MosqueServicesSection
+        services={servicesConfig.items}
+        autoSlideSeconds={servicesConfig.autoSlideSeconds}
+        emergencyPhone={identity.janazahPhone || identity.phone}
       />
 
       {/* 2. Auto-Sliding Mosque Notice Board & Daily Hadith */}
-      <MosqueNoticeAndHadithSection />
-
-      {/* 3. UK Mosque Services, Madrasah & Janazah Care */}
-      <MosqueServicesSection emergencyPhone={siteConfig.phone} />
-
-
-      <MosqueImamsAndGovernance />
-      <MosqueFaqAndVisitorSection />
-
-      {/* 4. GBP Donation, UK Gift Aid & Large-Screen QR Code */}
-      <MosqueDonationSection
-        charityNumber={siteConfig.charityNumber}
-        accountName={siteConfig.bank.accountName}
-        sortCode={siteConfig.bank.sortCode}
-        accountNumber={siteConfig.bank.accountNumber}
-        donationUrl={siteConfig.donationUrl}
-        qrImageUrl={siteConfig.qrImageUrl}
+      <MosqueNoticeAndHadithSection
+        announcements={announcements}
+        hadith={notices.hadith}
+        autoSlideSeconds={notices.autoSlideSeconds}
+        jumuahTime={jumuah1}
+        charityNumber={identity.charityNumber}
       />
-      {/* 5. UK Postcode, Parking Etiquette, Map & Footer */}
+
+      {/* 4. Resident Imams & Board of Trustees */}
+      <MosqueImamsAndGovernance
+        imams={leadership.imams}
+        trustees={leadership.trustees}
+        charityNumber={identity.charityNumber}
+      />
+
+      {/* 5. FAQs & First-Time Visitor Etiquette */}
+      <MosqueFaqAndVisitorSection
+        faqs={faqSection.faqs}
+        visitorSteps={faqSection.visitorSteps}
+        officePhone={identity.phone}
+        visitBookingHref={faqSection.visitBookingHref}
+      />
+
+      {/* 6. GBP Donation, UK Gift Aid & Large-Screen QR Code */}
+      <MosqueDonationSection
+        charityNumber={identity.charityNumber}
+        accountName={donation.bank.accountName}
+        sortCode={donation.bank.sortCode}
+        accountNumber={donation.bank.accountNumber}
+        donationUrl={donation.donationUrl}
+        qrImageUrl={donation.qrImageUrl}
+        presetAmounts={donation.presetAmounts}
+        donationFunds={donation.donationFunds}
+        tickerMessages={donation.tickerMessages}
+      />
+
+      {/* 7. UK Postcode, Parking Etiquette, Map & Footer */}
       <MosqueLocationAndFooter
-        mosqueName={siteConfig.mosqueName}
-        streetAddress={siteConfig.streetAddress}
-        city={siteConfig.city}
-        postcode={siteConfig.postcode}
-        phone={siteConfig.phone}
-        email={siteConfig.email}
-        charityNumber={siteConfig.charityNumber}
+        mosqueName={identity.mosqueName}
+        streetAddress={identity.streetAddress}
+        city={identity.city}
+        postcode={identity.postcode}
+        phone={identity.phone}
+        email={identity.email}
+        charityNumber={identity.charityNumber}
+        parkingNoticeTitle={locationFooter.parkingNoticeTitle}
+        parkingNoticeBody={locationFooter.parkingNoticeBody}
+        carParkTitle={locationFooter.carParkTitle}
+        carParkDetails={locationFooter.carParkDetails}
+        transitTitle={locationFooter.transitTitle}
+        transitDetails={locationFooter.transitDetails}
+        accessibilityDetails={locationFooter.accessibilityDetails}
+        openingHours={locationFooter.openingHours}
+        googleMapsEmbedUrl={locationFooter.googleMapsEmbedUrl}
+        directionsUrl={locationFooter.directionsUrl}
+        whatsappUrl={locationFooter.whatsappUrl}
+        quickLinks={locationFooter.quickLinks}
+        policyLinks={locationFooter.policyLinks}
       />
     </main>
   );

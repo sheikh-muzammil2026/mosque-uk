@@ -16,6 +16,7 @@ import {
     ChevronLeft,
     ChevronRight,
 } from "lucide-react";
+import useSectionInView from "@/hooks/useSectionInView";
 
 const DEFAULT_IMAMS = [
     {
@@ -186,6 +187,7 @@ export default function MosqueImamsAndGovernance({
     trustees = DEFAULT_TRUSTEES,
     charityNumber = "1184920",
 }) {
+    const { ref: sectionRef, isInView } = useSectionInView();
     const [activeTab, setActiveTab] = useState("all"); // "all" | "imams" | "governance"
     const [expandedImamIds, setExpandedImamIds] = useState({});
     const [expandedTrusteeIds, setExpandedTrusteeIds] = useState({});
@@ -198,23 +200,26 @@ export default function MosqueImamsAndGovernance({
     const showImams = activeTab === "all" || activeTab === "imams";
     const showGovernance = activeTab === "all" || activeTab === "governance";
 
-    // Duplicate items 3x so wide 2xl/TV screens always have plenty of overflow to scroll smoothly
-    const loopedImams = [...imams, ...imams, ...imams];
-    const loopedTrustees = [...trustees, ...trustees, ...trustees];
+    const safeImams = Array.isArray(imams) && imams.length > 0 ? imams : DEFAULT_IMAMS;
+    const safeTrustees = Array.isArray(trustees) && trustees.length > 0 ? trustees : DEFAULT_TRUSTEES;
 
-    // Resident Imams: Scrolls Right-to-Left (paused on hover or when Read More is open)
+    // Duplicate items 3x so wide 2xl/TV screens always have plenty of overflow to scroll smoothly
+    const loopedImams = [...safeImams, ...safeImams, ...safeImams];
+    const loopedTrustees = [...safeTrustees, ...safeTrustees, ...safeTrustees];
+
+    // Resident Imams: Scrolls Right-to-Left (paused on hover, Read More, or off-screen)
     const imamCarousel = useSteppedCarousel({
         direction: "rtl",
-        isPaused: hoverImams || hasExpandedImam,
+        isPaused: hoverImams || hasExpandedImam || !isInView,
         stepPx: 370,
         intervalMs: 2600,
         isVisible: showImams,
     });
 
-    // Board of Trustees: Scrolls Left-to-Right (paused on hover or when Read More is open)
+    // Board of Trustees: Scrolls Left-to-Right (paused on hover, Read More, or off-screen)
     const trusteeCarousel = useSteppedCarousel({
         direction: "ltr",
-        isPaused: hoverTrustees || hasExpandedTrustee,
+        isPaused: hoverTrustees || hasExpandedTrustee || !isInView,
         stepPx: 350,
         intervalMs: 2800,
         isVisible: showGovernance,
@@ -230,17 +235,18 @@ export default function MosqueImamsAndGovernance({
 
     return (
         <section
+            ref={sectionRef}
             id="leadership"
-            className="relative w-full overflow-hidden bg-[#040908] py-16 sm:py-24 2xl:py-28 text-white border-t border-white/10"
+            className={`relative w-full overflow-hidden bg-[#040908] py-16 sm:py-24 2xl:py-28 text-white border-t border-white/10${!isInView ? " section-paused" : ""}`}
         >
             {/* Ambient Radial Lighting */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-24 left-1/5 h-[480px] w-[480px] rounded-full bg-emerald-500/[0.08] blur-[150px]"
+                className="pointer-events-none absolute -top-24 left-1/5 h-[480px] w-[480px] rounded-full bg-emerald-500/[0.08] blur-[75px] md:blur-[140px]"
             />
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-24 right-1/5 h-[480px] w-[480px] rounded-full bg-amber-400/[0.09] blur-[150px]"
+                className="pointer-events-none absolute -bottom-24 right-1/5 h-[480px] w-[480px] rounded-full bg-amber-400/[0.09] blur-[75px] md:blur-[140px]"
             />
 
             <div className="relative z-10 mx-auto w-full max-w-[94vw] 2xl:max-w-[1760px] px-4">
@@ -265,7 +271,7 @@ export default function MosqueImamsAndGovernance({
                     </div>
 
                     {/* Interactive Filter Pill Switcher */}
-                    <div className="inline-flex flex-wrap items-center gap-1.5 self-start lg:self-auto rounded-full border border-white/15 bg-black/55 p-1.5 backdrop-blur-xl">
+                    <div className="inline-flex flex-wrap items-center gap-1.5 self-start lg:self-auto rounded-full border border-white/15 bg-black/55 p-1.5 backdrop-blur-md md:backdrop-blur-xl">
                         {[
                             { id: "all", label: "All Leadership" },
                             { id: "imams", label: "Imams & Scholars" },
@@ -334,16 +340,22 @@ export default function MosqueImamsAndGovernance({
                                         key={uniqueKey}
                                         className="group w-[300px] sm:w-[345px] 2xl:w-[400px] shrink-0 p-[1.5px] lead-octagon-outer bg-gradient-to-br from-amber-300/65 via-white/15 to-emerald-400/50 shadow-[0_24px_70px_rgba(0,0,0,0.85)] transition-all duration-300"
                                     >
-                                        <div className="relative flex w-full lead-octagon-inner flex-col bg-gradient-to-b from-[#0f261e]/95 via-[#071510]/95 to-[#040a08]/98 backdrop-blur-2xl">
+                                        <div className="relative flex w-full lead-octagon-inner flex-col bg-gradient-to-b from-[#0f261e]/95 via-[#071510]/95 to-[#040a08]/98 backdrop-blur-md md:backdrop-blur-2xl">
                                             {/* Large Portrait Image */}
                                             <div className="relative h-72 sm:h-80 2xl:h-96 w-full overflow-hidden bg-slate-900">
-                                                <Image
-                                                    src={imam.image}
-                                                    alt={imam.name}
-                                                    fill
-                                                    sizes="(max-width: 640px) 300px, (max-width: 1536px) 345px, 400px"
-                                                    className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
-                                                />
+                                                {imam.image ? (
+                                                    <Image
+                                                        src={imam.image}
+                                                        alt={imam.name}
+                                                        fill
+                                                        sizes="(max-width: 640px) 300px, (max-width: 1536px) 345px, 400px"
+                                                        className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                                                    />
+                                                ) : (
+                                                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0f261e] to-[#040a08] text-amber-300/60">
+                                                        <BookOpen className="h-14 w-14" />
+                                                    </div>
+                                                )}
                                                 <div className="absolute inset-0 bg-gradient-to-t from-[#071510] via-transparent to-transparent" />
                                             </div>
 
@@ -370,7 +382,7 @@ export default function MosqueImamsAndGovernance({
                                                         </p>
 
                                                         <div className="flex flex-wrap items-center gap-1.5">
-                                                            {imam.languages.map((lang) => (
+                                                            {(Array.isArray(imam.languages) ? imam.languages : []).map((lang) => (
                                                                 <span
                                                                     key={lang}
                                                                     className="rounded-full border border-white/10 bg-black/45 px-2.5 py-0.5 text-[11px] 2xl:text-xs font-bold text-slate-300"
@@ -473,17 +485,23 @@ export default function MosqueImamsAndGovernance({
                                 return (
                                     <div
                                         key={uniqueKey}
-                                        className="group w-[285px] sm:w-[325px] 2xl:w-[375px] shrink-0 overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem] rounded-tr-xl rounded-bl-xl border border-white/15 border-l-4 border-l-emerald-400 bg-gradient-to-br from-[#0b1f18]/90 via-[#071410]/95 to-[#040a08]/98 shadow-xl backdrop-blur-xl transition-all duration-300 hover:border-amber-400/50 hover:border-l-amber-400"
+                                        className="group w-[285px] sm:w-[325px] 2xl:w-[375px] shrink-0 overflow-hidden rounded-tl-[2.5rem] rounded-br-[2.5rem] rounded-tr-xl rounded-bl-xl border border-white/15 border-l-4 border-l-emerald-400 bg-gradient-to-br from-[#0b1f18]/90 via-[#071410]/95 to-[#040a08]/98 shadow-xl backdrop-blur-md md:backdrop-blur-xl transition-all duration-300 hover:border-amber-400/50 hover:border-l-amber-400"
                                     >
                                         {/* Large Portrait Image */}
                                         <div className="relative h-68 sm:h-76 2xl:h-88 w-full overflow-hidden bg-slate-900">
-                                            <Image
-                                                src={trustee.image}
-                                                alt={trustee.name}
-                                                fill
-                                                sizes="(max-width: 640px) 285px, (max-width: 1536px) 325px, 375px"
-                                                className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
-                                            />
+                                            {trustee.image ? (
+                                                <Image
+                                                    src={trustee.image}
+                                                    alt={trustee.name}
+                                                    fill
+                                                    sizes="(max-width: 640px) 285px, (max-width: 1536px) 325px, 375px"
+                                                    className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                                                />
+                                            ) : (
+                                                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0f261e] to-[#040a08] text-emerald-300/60">
+                                                    <Scale className="h-14 w-14" />
+                                                </div>
+                                            )}
                                             <div className="absolute inset-0 bg-gradient-to-t from-[#071410] via-transparent to-transparent" />
                                         </div>
 

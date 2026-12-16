@@ -30,3 +30,40 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Auto-pause all off-screen CSS keyframe animations when a section leaves the viewport */
+.section-paused,
+.section-paused *,
+.section-paused *::before,
+.section-paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* Global reduced-motion support: gracefully disable continuous keyframe loops */
+@media (prefers-reduced-motion: reduce) {
+  .anim-bg-kenburns,
+  .anim-holo-float,
+  .anim-saturn-cw,
+  .anim-saturn-ccw,
+  .anim-star-cw,
+  .anim-star-ccw,
+  .anim-beam,
+  .anim-shimmer,
+  .anim-bob,
+  .anim-ember,
+  .anim-border-beam,
+  .anim-star-spin,
+  .anim-breathe,
+  .anim-banner-shimmer,
+  .anim-sadaqah-marquee,
+  .anim-liquid-wave,
+  .anim-heartbeat,
+  .anim-sonar-ring,
+  .anim-qr-scan,
+  .anim-medallion-spin,
+  .animate-pulse,
+  .animate-ping,
+  .animate-spin {
+    animation: none !important;
+  }
+}

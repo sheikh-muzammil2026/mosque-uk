@@ -19,8 +19,8 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { siteConfig, DEFAULT_DISPLAY_CONFIG } from "@/config/siteConfig";
-import { fetchMosqueDisplay } from "@/lib/mosqueDisplayApi";
+import { siteConfig, DEFAULT_MOSQUE_CONFIG } from "@/config/siteConfig";
+import { fetchMosqueConfig } from "@/lib/mosqueDisplayApi";
 
 const POLL_INTERVAL_MS = 15000;
 
@@ -50,7 +50,7 @@ export default function MosqueTVDisplayPage() {
   const canvasRef = useRef(null);
   const [now, setNow] = useState(null);
   const [is24Hour, setIs24Hour] = useState(true);
-  const [displayConfig, setDisplayConfig] = useState(DEFAULT_DISPLAY_CONFIG);
+  const [displayConfig, setDisplayConfig] = useState(DEFAULT_MOSQUE_CONFIG);
   const [isOnlineSync, setIsOnlineSync] = useState(true);
   const [activeSlide, setActiveSlide] = useState(0); // 0 = Salah Screen, 1 = Notice & QR Screen
   const [noticeIndex, setNoticeIndex] = useState(0);
@@ -64,30 +64,46 @@ export default function MosqueTVDisplayPage() {
   const lastReloadTimestampRef = useRef(null);
   const midnightReloadTriggeredRef = useRef(false);
 
+  const identity = displayConfig.identity || DEFAULT_MOSQUE_CONFIG.identity;
+  const activeTaglines =
+    Array.isArray(identity.taglines) && identity.taglines.length > 0
+      ? identity.taglines
+      : MOSQUE_TAGLINES;
+  const timezone = identity.timezone || siteConfig.timezone;
+  const hadith =
+    displayConfig.notices?.hadith || DEFAULT_MOSQUE_CONFIG.notices.hadith;
+  const donation = displayConfig.donation || DEFAULT_MOSQUE_CONFIG.donation;
+  const bankDetails = donation.bank || siteConfig.bank;
+  const tvPhone = identity.janazahPhone || identity.phone || siteConfig.phone;
+
   // 0. Typewriter Subtitle Effect (Matches Hero Section)
   useEffect(() => {
-    const fullText = MOSQUE_TAGLINES[taglineIndex];
+    const fullText = activeTaglines[taglineIndex % activeTaglines.length] || "";
     const speed = isDeletingTagline ? 55 : 95;
+    let holdTimer = null;
 
     const timer = setTimeout(() => {
       if (!isDeletingTagline) {
         const nextText = fullText.substring(0, typedTagline.length + 1);
         setTypedTagline(nextText);
         if (nextText === fullText) {
-          setTimeout(() => setIsDeletingTagline(true), 2000);
+          holdTimer = setTimeout(() => setIsDeletingTagline(true), 2000);
         }
       } else {
         const nextText = fullText.substring(0, typedTagline.length - 1);
         setTypedTagline(nextText);
         if (nextText === "") {
           setIsDeletingTagline(false);
-          setTaglineIndex((prev) => (prev + 1) % MOSQUE_TAGLINES.length);
+          setTaglineIndex((prev) => (prev + 1) % activeTaglines.length);
         }
       }
     }, speed);
 
-    return () => clearTimeout(timer);
-  }, [typedTagline, isDeletingTagline, taglineIndex]);
+    return () => {
+      clearTimeout(timer);
+      if (holdTimer) clearTimeout(holdTimer);
+    };
+  }, [typedTagline, isDeletingTagline, taglineIndex, activeTaglines]);
 
   // 1. 3D Warp-Speed Tunnel + Expanding Sacred Energy Ripples + Shooting Stars Canvas (Matches Hero)
   useEffect(() => {
@@ -289,7 +305,7 @@ export default function MosqueTVDisplayPage() {
 
     const syncFromServer = async () => {
       try {
-        const fresh = await fetchMosqueDisplay();
+        const fresh = await fetchMosqueConfig();
         if (!mounted) return;
 
         const incomingReloadTs = Number(fresh?.tvControl?.reloadTimestamp || 0);
@@ -319,12 +335,15 @@ export default function MosqueTVDisplayPage() {
     };
   }, []);
 
-  const prayerTimes = displayConfig.prayerTimes || DEFAULT_DISPLAY_CONFIG.prayerTimes;
+  const prayerTimes = displayConfig.prayerTimes || DEFAULT_MOSQUE_CONFIG.prayerTimes;
+  const activeAnnouncements = (displayConfig.announcements || []).filter(
+    (item) => item && item.active !== false
+  );
   const announcements =
-    displayConfig.announcements && displayConfig.announcements.length > 0
-      ? displayConfig.announcements
-      : DEFAULT_DISPLAY_CONFIG.announcements;
-  const tvControl = displayConfig.tvControl || DEFAULT_DISPLAY_CONFIG.tvControl;
+    activeAnnouncements.length > 0
+      ? activeAnnouncements
+      : DEFAULT_MOSQUE_CONFIG.announcements;
+  const tvControl = displayConfig.tvControl || DEFAULT_MOSQUE_CONFIG.tvControl;
   const displayMode = tvControl.displayMode || "auto";
   const janazahAlert = tvControl.janazahAlert || { active: false };
 
@@ -366,7 +385,7 @@ export default function MosqueTVDisplayPage() {
   useEffect(() => {
     if (!now || midnightReloadTriggeredRef.current) return;
     const ukTimeStr = new Intl.DateTimeFormat("en-GB", {
-      timeZone: siteConfig.timezone,
+      timeZone: timezone,
       hour12: false,
       hour: "2-digit",
       minute: "2-digit",
@@ -377,7 +396,7 @@ export default function MosqueTVDisplayPage() {
       midnightReloadTriggeredRef.current = true;
       window.location.reload();
     }
-  }, [now]);
+  }, [now, timezone]);
 
   const enterFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -403,7 +422,7 @@ export default function MosqueTVDisplayPage() {
     }
 
     const partsFormatter = new Intl.DateTimeFormat("en-GB", {
-      timeZone: siteConfig.timezone,
+      timeZone: timezone,
       hour12: !is24Hour,
       hour: "2-digit",
       minute: "2-digit",
@@ -415,7 +434,7 @@ export default function MosqueTVDisplayPage() {
     const getPart = (type) => parts.find((p) => p.type === type)?.value || "";
 
     const parts24 = new Intl.DateTimeFormat("en-GB", {
-      timeZone: siteConfig.timezone,
+      timeZone: timezone,
       hour12: false,
       hour: "2-digit",
       minute: "2-digit",
@@ -428,7 +447,7 @@ export default function MosqueTVDisplayPage() {
     const currentSecondsOfDay = h24 * 3600 + m24 * 60 + s24;
 
     const gregorianDate = new Intl.DateTimeFormat("en-GB", {
-      timeZone: siteConfig.timezone,
+      timeZone: timezone,
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -438,7 +457,7 @@ export default function MosqueTVDisplayPage() {
     let hijriDate = "";
     try {
       hijriDate = new Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
-        timeZone: siteConfig.timezone,
+        timeZone: timezone,
         day: "numeric",
         month: "long",
         year: "numeric",
@@ -457,7 +476,7 @@ export default function MosqueTVDisplayPage() {
       hijriDate,
       currentSecondsOfDay,
     };
-  }, [now, is24Hour]);
+  }, [now, is24Hour, timezone]);
 
   // Next Salah & 3-Minute Pre-Iqamah Alert Calculation
   const salahStatus = (() => {
@@ -718,8 +737,8 @@ export default function MosqueTVDisplayPage() {
       {/* Full-Bleed Large Mosque Background Image with Subtle Ken Burns Motion */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         <img
-          src={siteConfig.heroImageUrl}
-          alt={siteConfig.mosqueName}
+          src={identity.heroImageUrl || siteConfig.heroImageUrl}
+          alt={identity.mosqueName}
           className="anim-bg-kenburns h-full w-full object-cover object-center"
         />
         <div
@@ -792,7 +811,7 @@ export default function MosqueTVDisplayPage() {
             </span>
             <div className="min-w-0">
               <h1 className="truncate text-base sm:text-lg 2xl:text-2xl font-extrabold tracking-wide text-white">
-                {siteConfig.mosqueName}
+                {identity.mosqueName}
               </h1>
 
               {/* Animated Typewriter Subtitle */}
@@ -804,7 +823,7 @@ export default function MosqueTVDisplayPage() {
               <p className="flex items-center gap-1.5 text-[11px] sm:text-xs 2xl:text-sm text-slate-300/90 mt-0.5">
                 <MapPin className="h-3 w-3 2xl:h-4 2xl:w-4 text-emerald-400 shrink-0" />
                 <span className="truncate">
-                  {siteConfig.locationText} • Charity No. {siteConfig.charityNumber}
+                  {identity.locationText} • Charity No. {identity.charityNumber}
                 </span>
               </p>
             </div>
@@ -1215,7 +1234,7 @@ export default function MosqueTVDisplayPage() {
                   </h2>
 
                   <p className="mt-4 text-base lg:text-xl 2xl:text-3xl leading-relaxed text-slate-200">
-                    {currentNotice.body}
+                    {currentNotice.description || currentNotice.body}
                   </p>
                 </div>
 
@@ -1227,7 +1246,7 @@ export default function MosqueTVDisplayPage() {
                       <span>Hadith Reminder</span>
                     </span>
                     <span className="text-amber-300">
-                      Sahih al-Bukhari 450 • Muslim 533
+                      {hadith.reference}
                     </span>
                   </div>
 
@@ -1236,12 +1255,11 @@ export default function MosqueTVDisplayPage() {
                     lang="ar"
                     className="mt-2.5 text-right font-serif text-xl lg:text-2xl 2xl:text-3xl leading-relaxed text-amber-200"
                   >
-                    مَنْ بَنَى مَسْجِدًا لِلَّهِ بَنَى اللَّهُ لَهُ فِي الْجَنَّةِ مِثْلَهُ
+                    {hadith.arabic}
                   </p>
 
                   <p className="mt-2 text-sm lg:text-lg 2xl:text-xl italic text-white">
-                    “Whoever builds a mosque for the sake of Allah, Allah will build
-                    for him a house like it in Paradise.”
+                    “{hadith.english}”
                   </p>
                 </div>
               </div>
@@ -1257,7 +1275,7 @@ export default function MosqueTVDisplayPage() {
 
                 <div className="mx-auto my-2 rounded-3xl border-2 border-amber-300/60 bg-white p-4 2xl:p-6 shadow-[0_0_35px_rgba(251,191,36,0.25)]">
                   <img
-                    src={siteConfig.qrImageUrl}
+                    src={donation.qrImageUrl || siteConfig.qrImageUrl}
                     alt="Scan QR to Donate"
                     className="h-36 w-36 lg:h-44 lg:w-44 2xl:h-56 2xl:w-56 object-contain"
                   />
@@ -1270,18 +1288,18 @@ export default function MosqueTVDisplayPage() {
                   <p className="text-xs lg:text-sm 2xl:text-lg text-slate-300">
                     Gift Aid Eligible (+25%) • Sort Code:{" "}
                     <strong className="text-amber-300">
-                      {siteConfig.bank.sortCode}
+                      {bankDetails.sortCode}
                     </strong>{" "}
                     • Acc:{" "}
                     <strong className="text-amber-300">
-                      {siteConfig.bank.accountNumber}
+                      {bankDetails.accountNumber}
                     </strong>
                   </p>
-                  {siteConfig.phone && (
+                  {tvPhone && (
                     <p className="text-xs lg:text-sm 2xl:text-base font-semibold text-emerald-300">
                       Mosque Office &amp; Janazah 24/7:{" "}
                       <strong className="font-mono text-white">
-                        {siteConfig.phone}
+                        {tvPhone}
                       </strong>
                     </p>
                   )}

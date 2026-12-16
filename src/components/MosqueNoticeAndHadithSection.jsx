@@ -13,6 +13,7 @@ import {
     Sparkles,
     Radio,
 } from "lucide-react";
+import useSectionInView from "@/hooks/useSectionInView";
 
 const DEFAULT_ANNOUNCEMENTS = [
     {
@@ -97,37 +98,65 @@ export default function MosqueNoticeAndHadithSection({
     jumuahTime = "01:15 PM",
     charityNumber = "1184920",
 }) {
+    const { ref: sectionRef, isInView } = useSectionInView();
     const [activeIndex, setActiveIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
+    const [hasEnteredOnce, setHasEnteredOnce] = useState(false);
+
+    const visibleAnnouncements = (() => {
+        const list = Array.isArray(announcements) ? announcements : DEFAULT_ANNOUNCEMENTS;
+        const activeOnly = list.filter((item) => item && item.active !== false);
+        return activeOnly.length > 0 ? activeOnly : DEFAULT_ANNOUNCEMENTS;
+    })();
+
+    const activeHadith = {
+        ...DAILY_HADITH,
+        ...(hadith && typeof hadith === "object" ? hadith : {}),
+    };
+
+    // Trigger fresh entrance animation immediately when user scrolls into this section
+    useEffect(() => {
+        if (isInView && !hasEnteredOnce) {
+            const t = setTimeout(() => setHasEnteredOnce(true), 0);
+            return () => clearTimeout(t);
+        }
+    }, [isInView, hasEnteredOnce]);
 
     useEffect(() => {
-        if (isPaused || announcements.length <= 1) return;
+        if (isPaused || !isInView || visibleAnnouncements.length <= 1) return;
 
         const timer = setInterval(() => {
-            setActiveIndex((prev) => (prev + 1) % announcements.length);
+            setActiveIndex((prev) => (prev + 1) % visibleAnnouncements.length);
         }, autoSlideSeconds * 1000);
 
         return () => clearInterval(timer);
-    }, [isPaused, announcements.length, autoSlideSeconds]);
+    }, [isPaused, isInView, visibleAnnouncements.length, autoSlideSeconds]);
 
-    const current = announcements[activeIndex] || announcements[0];
+    const safeIndex = activeIndex % visibleAnnouncements.length;
+    const current = visibleAnnouncements[safeIndex] || visibleAnnouncements[0];
     const theme = ACCENT_THEMES[current.accent] || ACCENT_THEMES.amber;
     const directionClass =
-        DIRECTION_CLASSES[activeIndex % DIRECTION_CLASSES.length];
+        DIRECTION_CLASSES[safeIndex % DIRECTION_CLASSES.length];
+
+    // Keep card visible statically before user scrolls here, then animate immediately upon arrival
+    const cardAnimationClass =
+        !hasEnteredOnce || isPaused ? "notice-paused-static" : directionClass;
 
     return (
         <section
+            ref={sectionRef}
             id="announcements"
-            className="relative w-full overflow-hidden bg-[#040908] py-16 sm:py-24 2xl:py-28 text-white border-t border-white/10"
+            className={`relative w-full overflow-hidden bg-[#040908] py-16 sm:py-24 2xl:py-28 text-white border-t border-white/10${!isInView ? " section-paused" : ""
+                }`}
         >
             {/* Subtle Ambient Horizon Lighting */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-28 left-1/4 h-[460px] w-[460px] rounded-full bg-emerald-500/[0.08] blur-[150px]"
+                className="pointer-events-none absolute -top-28 left-1/4 h-[460px] w-[460px] rounded-full bg-emerald-500/[0.08] blur-[75px] md:blur-[140px]"
             />
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-28 right-1/5 h-[460px] w-[460px] rounded-full bg-amber-400/[0.09] blur-[150px]"
+                className="pointer-events-none absolute -bottom-28 right-1/5 h-[460px] w-[460px] rounded-full bg-amber-400/[0.09] blur-[75px] md:blur-[140px]"
             />
 
             <div className="relative z-10 mx-auto w-full max-w-[94vw] 2xl:max-w-[1760px] px-4">
@@ -170,28 +199,30 @@ export default function MosqueNoticeAndHadithSection({
                     {/* LEFT 7 COLS: Slow 4-Directional Kinetic Card Stage */}
                     <div className="lg:col-span-7 relative flex flex-col items-center justify-center min-h-[380px] sm:min-h-[430px] 2xl:min-h-[500px] overflow-hidden py-4 px-2">
                         <div
-                            key={`${current.id}-${activeIndex}`}
+                            key={`${current.id}-${safeIndex}-${hasEnteredOnce}`}
                             onMouseEnter={() => setIsPaused(true)}
                             onMouseLeave={() => setIsPaused(false)}
                             style={{
-                                animationDuration: isPaused ? "1.1s" : `${autoSlideSeconds}s`,
+                                animationDuration:
+                                    !hasEnteredOnce || isPaused ? "0.5s" : `${autoSlideSeconds}s`,
                                 animationFillMode: "forwards",
                             }}
-                            className={`w-full max-w-3xl p-[1.5px] octagon-notice-outer bg-gradient-to-br ${theme.frame
-                                } shadow-[0_25px_75px_rgba(0,0,0,0.85)] ${isPaused ? "notice-paused-static" : directionClass
-                                }`}
+                            className={`w-full max-w-3xl p-[1.5px] octagon-notice-outer bg-gradient-to-br ${theme.frame} shadow-[0_25px_75px_rgba(0,0,0,0.85)] ${cardAnimationClass}`}
                         >
-                            <div className="relative h-full w-full octagon-notice-inner overflow-hidden bg-gradient-to-br from-[#0c211a]/95 via-[#071410]/95 to-[#040a08]/98 p-7 sm:p-10 2xl:p-12 backdrop-blur-2xl">
+                            <div className="relative h-full w-full octagon-notice-inner overflow-hidden bg-gradient-to-br from-[#0c211a]/95 via-[#071410]/95 to-[#040a08]/98 p-7 sm:p-10 2xl:p-12 backdrop-blur-md md:backdrop-blur-2xl">
                                 {/* Top Auto-Cycle Progress Line */}
                                 <div className="absolute inset-x-0 top-0 h-1 bg-white/10">
                                     <div
-                                        key={`bar-${activeIndex}-${isPaused}`}
-                                        className={`h-full bg-gradient-to-r ${theme.line}`}
+                                        key={`bar-${safeIndex}-${isPaused}-${hasEnteredOnce}`}
+                                        className={`h-full w-full origin-left bg-gradient-to-r ${theme.line}`}
                                         style={{
-                                            width: isPaused ? "100%" : "0%",
-                                            animation: isPaused
-                                                ? "none"
-                                                : `noticeProgress ${autoSlideSeconds}s linear forwards`,
+                                            transform:
+                                                !hasEnteredOnce || isPaused ? "scaleX(1)" : "scaleX(0)",
+                                            willChange: "transform",
+                                            animation:
+                                                !hasEnteredOnce || isPaused
+                                                    ? "none"
+                                                    : `noticeProgress ${autoSlideSeconds}s linear forwards`,
                                         }}
                                     />
                                 </div>
@@ -206,7 +237,7 @@ export default function MosqueNoticeAndHadithSection({
                                     </span>
 
                                     <span className="font-mono text-xs sm:text-sm 2xl:text-base font-bold text-slate-400">
-                                        0{activeIndex + 1} / 0{announcements.length}
+                                        {String(safeIndex + 1).padStart(2, "0")} / {String(visibleAnnouncements.length).padStart(2, "0")}
                                     </span>
                                 </div>
 
@@ -217,24 +248,24 @@ export default function MosqueNoticeAndHadithSection({
 
                                 {/* Notice Description */}
                                 <p className="mt-4 text-sm sm:text-base lg:text-lg 2xl:text-2xl leading-relaxed text-slate-200">
-                                    {current.description}
+                                    {current.description || current.body}
                                 </p>
 
                                 {/* Bottom Meta + Manual Dot Selector */}
                                 <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-4">
                                     <span className="inline-flex items-center gap-2 text-xs sm:text-sm 2xl:text-base font-semibold text-amber-300">
                                         <Calendar className="h-4 w-4 text-amber-400" />
-                                        {current.meta}
+                                        {current.meta || "Mosque Notice"}
                                     </span>
 
                                     <div className="flex items-center gap-2">
-                                        {announcements.map((item, idx) => (
+                                        {visibleAnnouncements.map((item, idx) => (
                                             <button
-                                                key={item.id}
+                                                key={item.id || idx}
                                                 type="button"
                                                 onClick={() => setActiveIndex(idx)}
                                                 aria-label={`Show notice ${idx + 1}`}
-                                                className={`h-2 rounded-full transition-all duration-300 ${idx === activeIndex
+                                                className={`h-2 rounded-full transition-all duration-300 ${idx === safeIndex
                                                         ? `w-8 ${theme.dot}`
                                                         : "w-2 bg-white/25 hover:bg-white/50"
                                                     }`}
@@ -278,17 +309,17 @@ export default function MosqueNoticeAndHadithSection({
                             lang="ar"
                             className="mt-7 text-right font-serif text-2xl sm:text-3xl lg:text-4xl 2xl:text-5xl leading-[1.95] text-amber-200 drop-shadow-[0_4px_20px_rgba(251,191,36,0.25)]"
                         >
-                            {hadith.arabic}
+                            {activeHadith.arabic}
                         </p>
 
                         <div className="my-6 h-[1px] w-full bg-gradient-to-r from-amber-400/50 via-emerald-400/30 to-transparent" />
 
                         <blockquote className="text-lg sm:text-xl 2xl:text-3xl font-medium leading-relaxed text-slate-100">
-                            &ldquo;{hadith.english}&rdquo;
+                            &ldquo;{activeHadith.english}&rdquo;
                         </blockquote>
 
                         <p className="mt-4 text-xs sm:text-sm 2xl:text-base font-bold tracking-wider text-amber-300/90">
-                            — {hadith.reference}
+                            — {activeHadith.reference}
                         </p>
 
                         <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
@@ -326,7 +357,7 @@ export default function MosqueNoticeAndHadithSection({
                 </div>
             </div>
 
-            {/* Slow & Smooth 4-Directional Glide -> Hold -> Fade Out Keyframes */}
+            {/* Fast Entry (14%) -> Long Hold (92%) -> Smooth Exit Keyframes */}
             <style jsx>{`
         .octagon-notice-outer {
           clip-path: polygon(
@@ -354,88 +385,88 @@ export default function MosqueNoticeAndHadithSection({
         }
         @keyframes noticeProgress {
           from {
-            width: 0%;
+            transform: scaleX(0);
           }
           to {
-            width: 100%;
+            transform: scaleX(1);
           }
         }
         @keyframes enterFromTopAndVanish {
           0% {
-            opacity: 0;
-            transform: translateY(-90px) scale(0.96);
+            opacity: 0.25;
+            transform: translateY(-65px) scale(0.97);
           }
-          26% {
+          14% {
             opacity: 1;
             transform: translateY(0px) scale(1);
           }
-          78% {
+          92% {
             opacity: 1;
             transform: translateY(0px) scale(1);
           }
           100% {
             opacity: 0;
-            transform: scale(0.95);
+            transform: scale(0.96);
           }
         }
         @keyframes enterFromRightAndVanish {
           0% {
-            opacity: 0;
-            transform: translateX(105px) scale(0.96);
+            opacity: 0.25;
+            transform: translateX(75px) scale(0.97);
           }
-          26% {
+          14% {
             opacity: 1;
             transform: translateX(0px) scale(1);
           }
-          78% {
+          92% {
             opacity: 1;
             transform: translateX(0px) scale(1);
           }
           100% {
             opacity: 0;
-            transform: scale(0.95);
+            transform: scale(0.96);
           }
         }
         @keyframes enterFromLeftAndVanish {
           0% {
-            opacity: 0;
-            transform: translateX(-105px) scale(0.96);
+            opacity: 0.25;
+            transform: translateX(-75px) scale(0.97);
           }
-          26% {
+          14% {
             opacity: 1;
             transform: translateX(0px) scale(1);
           }
-          78% {
+          92% {
             opacity: 1;
             transform: translateX(0px) scale(1);
           }
           100% {
             opacity: 0;
-            transform: scale(0.95);
+            transform: scale(0.96);
           }
         }
         @keyframes enterFromBottomAndVanish {
           0% {
-            opacity: 0;
-            transform: translateY(90px) scale(0.96);
+            opacity: 0.25;
+            transform: translateY(65px) scale(0.97);
           }
-          26% {
+          14% {
             opacity: 1;
             transform: translateY(0px) scale(1);
           }
-          78% {
+          92% {
             opacity: 1;
             transform: translateY(0px) scale(1);
           }
           100% {
             opacity: 0;
-            transform: scale(0.95);
+            transform: scale(0.96);
           }
         }
         @keyframes pausedFade {
           from {
-            opacity: 0;
-            transform: scale(0.97);
+            opacity: 1;
+            transform: scale(1);
           }
           to {
             opacity: 1;
@@ -445,18 +476,22 @@ export default function MosqueNoticeAndHadithSection({
         .notice-enter-top {
           animation-name: enterFromTopAndVanish;
           animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: transform, opacity;
         }
         .notice-enter-right {
           animation-name: enterFromRightAndVanish;
           animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: transform, opacity;
         }
         .notice-enter-left {
           animation-name: enterFromLeftAndVanish;
           animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: transform, opacity;
         }
         .notice-enter-bottom {
           animation-name: enterFromBottomAndVanish;
           animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: transform, opacity;
         }
         .notice-paused-static {
           animation-name: pausedFade;
